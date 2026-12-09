@@ -24076,3 +24076,29 @@ html[data-theme='dark'] .pp-selo.is-erro { color: #fca5a5; }
 
 .pp-saude { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 8px 12px; border-radius: 10px; background: var(--rebaixo); border: 1px solid var(--linha); font-size: 12.5px; color: var(--tinta-2); }
 .pp-saude.is-alerta { border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.08); }
+
+/* Marca Grownow: logo completo e a estrela como ícone */
+.gn-marca {
+  display: block;
+  height: auto;
+  max-width: 100%;
+}
+.brand-word .gn-marca {
+  margin-top: 2px;
+}
+.auth-brand .gn-marca {
+  margin-bottom: 4px;
+}
+.gn-logo-estrela {
+  transform-origin: 24px 24px;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gn-logo-hero:hover .gn-logo-estrela,
+.gn-logo[role='button']:hover .gn-logo-estrela {
+  transform: rotate(36deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gn-logo-estrela {
+    transition: none;
+  }
+}

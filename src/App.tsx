@@ -77,7 +77,7 @@ import {
 } from 'lucide-react';
 import type { AgentSkillItem, BootstrapData, ChatMessage, Contact, OrderItem } from './types';
 import { VoiceMessagePlayer } from './components/VoiceMessagePlayer';
-import { ZapFlowLogo } from './components/ZapFlowLogo';
+import { GrownowLogo, GrownowMarca } from './components/GrownowLogo';
 import { fecharCortina, pedirBoasVindas, telaPronta, trocarDeAmbiente, useEntradaDaTela } from './lib/animacoes';
 import { TelaCarregando } from './components/BoasVindas';
 import { marcarNovidadesVistas, novidadesPendentes } from './components/Novidades';
@@ -1736,7 +1736,7 @@ export default function App() {
         <aside className={`sidebar ${sidebarMini ? 'mini' : ''}`} aria-label="Navegação principal">
           <div className="brand-bar">
             <div className="brand-left">
-              <ZapFlowLogo
+              <GrownowLogo
                 size={42}
                 title={sidebarMini ? 'Expandir menu' : 'Grownow'}
                 onClick={() => sidebarMini && setSidebarMini(false)}
@@ -1745,7 +1745,7 @@ export default function App() {
                 <div style={{ minWidth: 0 }}>
                   <div className="brand-sub">{data.companyProfile?.companyName || 'Operação local'}</div>
                   <div className="brand-word">
-                    Grownow
+                    <GrownowMarca altura={18} />
                   </div>
                 </div>
               )}

@@ -4,7 +4,7 @@
 //   agrupadas pela empresa. Clicou, entra no ambiente daquela unidade.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, LayoutGrid, LogOut, MessageCircle, Plus, Search } from 'lucide-react';
-import { ZapFlowLogo } from './ZapFlowLogo';
+import { GrownowMarca } from './GrownowLogo';
 import { useEntradaDaTela } from '../lib/animacoes';
 import { abrirConversaNaUnidade, abrirUnidade, lembrarEntrada, useEu, useRede, type Unidade } from '../lib/rede';
 import { Avatar } from './ui/Kit';
@@ -38,8 +38,7 @@ const ondeFica = (u: { cidade?: string; uf?: string }) => [u.cidade, u.uf].filte
 function Marca() {
   return (
     <span className="ct-marca">
-      <ZapFlowLogo size={32} />
-      <b>Grownow</b>
+      <GrownowMarca altura={22} />
     </span>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
-import { ZapFlowLogo } from './ZapFlowLogo';
+import { GrownowMarca } from './GrownowLogo';
 import { Mascote } from './Mascote';
 import { EntradaSaas, type ModoEntrada } from './EntradaSaas';
 
@@ -192,8 +192,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
         <div className="nv-tudo">
           <header className="nv-topo">
             <span className="nv-marca">
-              <ZapFlowLogo size={26} />
-              <b>Grownow</b>
+              <GrownowMarca altura={18} />
               <span>Instalação</span>
             </span>
             <span className="pc-seguro" title="Sessão HttpOnly, senha com scrypt, proteção CSRF e trava contra força bruta">
@@ -390,11 +389,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
       <div className="auth-dots" aria-hidden="true" />
       <div className={`auth-card ${(!initialized && step === 2) || modo === 'cadastro' ? 'is-wide' : ''}`}>
         <div className="auth-brand">
-          <div className="auth-logo-box">
-            <ZapFlowLogo size={34} />
-          </div>
           <div>
-            <strong>Grownow</strong>
+            <GrownowMarca altura={26} />
             <span>{initialized ? 'Acesso protegido' : 'Instalação inicial segura'}</span>
           </div>
           <span className="auth-sec-pill" title="Sessão HttpOnly, hash scrypt, proteção CSRF e anti-força-bruta">

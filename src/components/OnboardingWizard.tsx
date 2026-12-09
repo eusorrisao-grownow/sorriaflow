@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, ArrowRight, Check, CreditCard, MessageSquare, QrCode, Rocket, Sparkles, User, X } from 'lucide-react';
 import type { BootstrapData } from '../types';
 import { RingGauge } from './BentoWidgets';
-import { ZapFlowLogo } from './ZapFlowLogo';
+import { GrownowLogo, GrownowMarca } from './GrownowLogo';
 
 type StepId = 'perfil' | 'whatsapp' | 'ia' | 'checkout' | 'pronto';
 
@@ -194,8 +194,14 @@ export function OnboardingWizard({ data, initialStep = 'perfil', onClose, onFini
         <aside className="onb-rail">
           <div className="onb-rail-top">
             <span className="onb-brand">
-              <ZapFlowLogo size={28} />
-              <strong>{systemName || 'Grownow'}</strong>
+              {systemName ? (
+                <>
+                  <GrownowLogo size={28} />
+                  <strong>{systemName}</strong>
+                </>
+              ) : (
+                <GrownowMarca altura={22} />
+              )}
             </span>
             <p className="onb-rail-desc">Configure o essencial em etapas curtas. Qualquer passo pode ser pulado e ajustado depois em Conexões.</p>
           </div>

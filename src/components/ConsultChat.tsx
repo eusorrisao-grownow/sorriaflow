@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { LeadOpsMap, type OpsAction, type OpsEntities, type OpsMatch } from './LeadOpsMap';
-import { ZapFlowLogo } from './ZapFlowLogo';
+import { GrownowLogo } from './GrownowLogo';
 import { ConsultMindMap } from './ConsultMindMap';
 import { copyToClipboard } from '../lib/clipboard';
 
@@ -1577,7 +1577,7 @@ export function ConsultChat({
         <div className="zf-scroll" ref={scrollerRef}>
           {empty ? (
             <div className="zf-hero">
-              <ZapFlowLogo size={88} hero title="Grownow Consulta" />
+              <GrownowLogo size={88} hero title="Grownow Consulta" />
               <p className="zf-hello">{greetingLine()}</p>
               <h2>
                 Como o Grownow pode <em>consultar</em> agora?

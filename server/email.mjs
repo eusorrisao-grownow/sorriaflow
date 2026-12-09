@@ -26,10 +26,10 @@ export function montarEmail({ titulo, texto, botao, link, rodape = '' }) {
   const html = `<!doctype html><html><body style="margin:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#111318">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:12px;padding:32px">
-<tr><td style="font-size:14px;font-weight:bold;color:#16a34a;padding-bottom:16px">${escapar(NOME_DO_PRODUTO)}</td></tr>
+<tr><td style="font-size:14px;font-weight:bold;color:#ED411A;padding-bottom:16px">${escapar(NOME_DO_PRODUTO)}</td></tr>
 <tr><td style="font-size:22px;font-weight:bold;padding-bottom:12px">${escapar(titulo)}</td></tr>
 <tr><td style="font-size:15px;line-height:1.5;padding-bottom:24px">${escapar(texto)}</td></tr>
-<tr><td style="padding-bottom:24px"><a href="${escapar(link)}" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px">${escapar(botao)}</a></td></tr>
+<tr><td style="padding-bottom:24px"><a href="${escapar(link)}" style="display:inline-block;background:#ED411A;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px">${escapar(botao)}</a></td></tr>
 <tr><td style="font-size:12px;color:#5b616e;line-height:1.5">Se o botão não abrir, copie este endereço no navegador:<br><span style="word-break:break-all">${escapar(link)}</span></td></tr>
 ${rodape ? `<tr><td style="font-size:12px;color:#5b616e;padding-top:16px">${escapar(rodape)}</td></tr>` : ''}
 </table></td></tr></table></body></html>`;

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/zapflow-icon.svg" width="112" alt="Grownow" />
+<img src="docs/assets/grownow-logo.png" width="360" alt="Grownow" />
 
 # Grownow
 

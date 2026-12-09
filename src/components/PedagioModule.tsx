@@ -1,6 +1,6 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
-import { ZapFlowLogo } from './ZapFlowLogo';
+import { GrownowLogo } from './GrownowLogo';
 
 // Era o "pedágio" (seguir no X e passar no site). Virou um obrigado, escrito pelo Matheus.
 const PARAGRAFOS = [
@@ -21,7 +21,7 @@ export const PedagioModule: React.FC = () => (
       <article className="obg-carta">
         <div className="obg-topo">
           <span className="obg-logo">
-            <ZapFlowLogo size={40} />
+            <GrownowLogo size={40} />
           </span>
           <h1 className="obg-titulo">Obrigado!!</h1>
         </div>
