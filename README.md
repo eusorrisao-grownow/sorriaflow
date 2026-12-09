@@ -71,7 +71,7 @@ npm start
 
 Abra <http://127.0.0.1:4180> e siga o onboarding.
 
-O instalador confere o Node.js antes de tudo: se não tiver, instala; se for antigo, atualiza. Se algo der errado, ele diz o que foi e como resolver. Prefere Docker? Veja [Docker e Dokploy](#docker-e-dokploy).
+O instalador confere o Node.js antes de tudo: se não tiver, instala; se for antigo, atualiza. Se algo der errado, ele diz o que foi e como resolver. Prefere Docker? Veja [Docker, Dokploy e Coolify](#docker-dokploy-e-coolify).
 
 ## Atualizações
 
@@ -202,9 +202,11 @@ npm start
 
 Se o `git pull` der erro por causa da arrumação de 04/12, veja o aviso no topo desta página.
 
-### Docker e Dokploy
+### Docker, Dokploy e Coolify
 
-O repositório tem um `Dockerfile` (ideia do [@Isaaccelso](https://github.com/Isaaccelso)). A imagem é montada e testada automaticamente no GitHub a cada atualização.
+O repositório tem um `Dockerfile` (ideia do [@Isaaccelso](https://github.com/Isaaccelso)) e um `docker-compose.yml`. A imagem é montada e testada automaticamente no GitHub a cada atualização.
+
+**No seu PC, para testar:**
 
 ```bash
 docker build -t zapflow .
@@ -213,7 +215,23 @@ docker run -d --name zapflow --restart unless-stopped -p 4180:4180 -v zapflow-da
 
 Abra <http://127.0.0.1:4180>. Para parar e iniciar de novo: `docker stop zapflow` e `docker start zapflow`. Os dados continuam no volume `zapflow-data`.
 
-**No Dokploy:** crie um serviço do tipo **Application**, escolha **GitHub** como fonte e informe `https://github.com/matheusmongarde/zapflow`. O Dokploy acha o `Dockerfile` sozinho. Coloque a porta do container `4180`, ligue um domínio com HTTPS pelo proxy da plataforma e adicione um volume persistente com destino **`/app/data`**.
+**Na VPS, com Dokploy:**
+
+1. **Create Service → Compose**, fonte **GitHub** (ou **Git**) com o seu repositório, branch `main`, arquivo `docker-compose.yml`.
+2. Aba **Environment**: cole o conteúdo do [`.env.example`](./.env.example) e troque o `APP_URL` pelo seu domínio.
+3. Aba **Domains**: adicione o domínio, serviço `zapflow`, porta `4180`, HTTPS ligado com Let's Encrypt.
+4. **Deploy.** Aponte o DNS do domínio (registro A) para o IP da VPS, se ainda não apontou.
+
+Prefere o tipo **Application**? Também funciona: fonte GitHub, build pelo `Dockerfile`, porta `4180`, domínio com HTTPS e um volume persistente com destino **`/app/data`**.
+
+**Na VPS, com Coolify:**
+
+1. **New Resource → Public/Private Repository**, informe o repositório e escolha **Docker Compose** como build pack (arquivo `/docker-compose.yml`).
+2. No serviço `zapflow`, coloque o domínio com a porta do container no final: `https://crm.seudominio.com.br:4180`. O Coolify usa o `:4180` para saber para onde mandar o tráfego e gera o HTTPS sozinho.
+3. Em **Environment Variables**, preencha o `APP_URL` (sem o `:4180`).
+4. **Deploy.**
+
+**Atualizar:** faça o redeploy no painel. O volume `zapflow-data` continua o mesmo, então banco e sessão do WhatsApp ficam.
 
 - **`/app/data` é obrigatório:** é ali que ficam o banco (`crm.sqlite`), a chave de criptografia, a sessão do WhatsApp, configurações, uploads e áudios. Sem o volume, tudo some a cada deploy.
 - **Crie sua conta logo depois do deploy.** Até existir a conta admin, quem abrir a URL primeiro consegue criá-la.

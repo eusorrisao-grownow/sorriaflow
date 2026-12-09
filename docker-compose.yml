@@ -1,0 +1,34 @@
+# ZapFlow OS com Docker Compose.
+# Pensado para Dokploy e Coolify: o painel cuida do domínio e do HTTPS, o compose só sobe o app.
+# Rodando direto numa máquina (sem painel)? Descomente o bloco "ports" abaixo.
+#
+# Variáveis: copie .env.example para .env ou preencha no painel (aba Environment).
+
+services:
+  zapflow:
+    build: .
+    image: zapflow:local
+    restart: unless-stopped
+    environment:
+      # Endereço público com https, sem barra no final. Usado nos links enviados aos clientes.
+      APP_URL: ${APP_URL:-}
+      # Fuso do container (logs e horários do sistema). O ZapFlow já calcula agenda e financeiro em Brasília.
+      TZ: ${TZ:-America/Sao_Paulo}
+      # Só se o proxy estiver fora da máquina ou da rede do Docker (IP, faixa ou número de saltos).
+      TRUST_PROXY: ${TRUST_PROXY:-loopback, linklocal, uniquelocal}
+      # Google Agenda (opcional; também dá para configurar pela tela de integrações).
+      GOOGLE_CALENDAR_CLIENT_ID: ${GOOGLE_CALENDAR_CLIENT_ID:-}
+      GOOGLE_CALENDAR_CLIENT_SECRET: ${GOOGLE_CALENDAR_CLIENT_SECRET:-}
+      GOOGLE_CALENDAR_REDIRECT_URI: ${GOOGLE_CALENDAR_REDIRECT_URI:-}
+    # A porta fica visível só para o proxy do painel. Não publique na internet sem HTTPS.
+    expose:
+      - "4180"
+    # ports:
+    #   - "127.0.0.1:4180:4180"
+    volumes:
+      # Banco, chave de criptografia, sessão do WhatsApp, uploads e áudios. Sem isso, tudo some no redeploy.
+      - zapflow-data:/app/data
+    stop_grace_period: 30s
+
+volumes:
+  zapflow-data:
