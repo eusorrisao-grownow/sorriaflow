@@ -18,8 +18,9 @@ interface Conta {
   ultimoAcesso: string | null;
   dono: { nome: string; email: string; emailConfirmado: boolean } | null;
   uso: Uso | null;
+  exclusao: { apagarEm?: string; avisadaEm?: string | null; automatica?: boolean; apagadaEm?: string } | null;
 }
-interface Totais { contas: number; emTeste: number; pagantes: number; cortesia: number; atrasadas: number; bloqueadas: number; receitaMensalCentavos: number; novas7dias: number }
+interface Totais { contas: number; emTeste: number; pagantes: number; cortesia: number; atrasadas: number; bloqueadas: number; apagadas: number; receitaMensalCentavos: number; novas7dias: number }
 interface Detalhe {
   conta: Conta;
   pessoas: { id: string; nome: string; email: string; dono: boolean; ativo: boolean; emailConfirmado: boolean }[];
@@ -55,6 +56,7 @@ async function chamar(url: string, metodo = 'GET', corpo?: unknown) {
 }
 
 function selo(c: Conta): { texto: string; tom: string } {
+  if (c.exclusao?.apagadaEm) return { texto: 'Dados apagados', tom: 'neutro' };
   if (!c.situacao.liberada) {
     const m: Record<string, string> = { teste_acabou: 'Teste acabou', pagamento_atrasado: 'Bloqueada (pagamento)', cancelada: 'Cancelada', suspensa: 'Suspensa' };
     return { texto: m[c.situacao.motivo || ''] || 'Bloqueada', tom: 'erro' };
@@ -73,6 +75,7 @@ const FILTROS: [string, keyof Totais, string][] = [
   ['cortesia', 'cortesia', 'Cortesia'],
   ['atrasadas', 'atrasadas', 'Atrasadas'],
   ['bloqueadas', 'bloqueadas', 'Bloqueadas'],
+  ['apagadas', 'apagadas', 'Dados apagados'],
 ];
 
 function DetalheConta({ id, planos, onMudou, onFechar }: { id: string; planos: Plano[]; onMudou: () => void; onFechar: () => void }) {
@@ -143,8 +146,25 @@ function DetalheConta({ id, planos, onMudou, onFechar }: { id: string; planos: P
         <dd>{dataCurta(c.criadoEm)}</dd>
         <dt>Último acesso</dt>
         <dd>{quando(c.ultimoAcesso)}</dd>
+        {c.exclusao?.apagadaEm && (
+          <>
+            <dt>Dados apagados</dt>
+            <dd>{dataCurta(c.exclusao.apagadaEm)} (prazo de retenção)</dd>
+          </>
+        )}
+        {c.exclusao?.apagarEm && (
+          <>
+            <dt>Apagar dados em</dt>
+            <dd>
+              {dataCurta(c.exclusao.apagarEm)}
+              {c.exclusao.avisadaEm ? ` · dono avisado ${quando(c.exclusao.avisadaEm)}` : ''}
+              {c.exclusao.automatica ? '' : ' · exclusão automática desligada'}
+            </dd>
+          </>
+        )}
       </dl>
 
+      {!c.exclusao?.apagadaEm && (
       <div className="pp-acoes">
         {c.status === 'suspensa' ? (
           <button type="button" className="btn btn-acao" disabled={busy} onClick={() => agir(`${base}/reativar`, {}, 'Conta reativada.')}>
@@ -179,6 +199,7 @@ function DetalheConta({ id, planos, onMudou, onFechar }: { id: string; planos: P
           <Gift size={14} /> Dar cortesia
         </button>
       </div>
+      )}
 
       {c.uso && (
         <>

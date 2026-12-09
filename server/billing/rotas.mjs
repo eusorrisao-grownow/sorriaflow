@@ -182,6 +182,11 @@ export function registerBillingRoutes(app) {
       if (planoId !== undefined) redeDb.prepare('UPDATE contas SET plano_id = ? WHERE id = ?').run(planoId, conta.id);
       res.json({ ok: true, conta: obterConta(conta.id) });
     });
+    // Roda a rotina de retenção num "agora" escolhido (avisa e apaga como faria sozinha).
+    app.post('/api/_teste/retencao', async (req, res) => {
+      const { rodarRetencao } = await import('./retencao.mjs');
+      res.json(await rodarRetencao(Date.parse(req.body?.agora || '') || Date.now()));
+    });
     // Roda a reconciliação dos números na hora e devolve as unidades fora do ar.
     app.post('/api/_teste/numeros-pausados', async (_req, res) => {
       await reconciliarNumerosDasContas();

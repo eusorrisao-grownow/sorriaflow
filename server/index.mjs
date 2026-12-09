@@ -12,6 +12,7 @@ import { registerContasRoutes } from './contas.mjs';
 import { registerBillingRoutes, bloqueioDaContaMiddleware, limiteDaContaMiddleware } from './billing/rotas.mjs';
 import { registerPlataformaRoutes } from './plataforma.mjs';
 import { agendarBackupDiario } from './backup-diario.mjs';
+import { agendarRetencao } from './billing/retencao.mjs';
 import { registerPaginasLegais } from './paginas-legais.mjs';
 import { exigirPermissaoMiddleware, filtrarBootstrap, filtrarMetricas } from './permissoes.mjs';
 import { alcanceMiddleware, atendeFila, consultaLiberada, filtroClienteDasMetricas, motivoContraAcaoDaConsulta, semReais, veValores } from './alcance.mjs';
@@ -2011,6 +2012,7 @@ app.use((error, _req, res, _next) => {
 const HOST = process.env.HOST || '0.0.0.0';
 // Backup diário de todos os bancos (no SaaS, ligado por padrão). Ver server/backup-diario.mjs.
 agendarBackupDiario({ dados: path.resolve(__dirname, '..', 'data'), saas: MODO_SAAS });
+agendarRetencao();
 fecharBoot();
 app.listen(PORT, HOST, () => {
   console.log(`[Grownow] rodando em http://127.0.0.1:${PORT} (bind ${HOST})`);

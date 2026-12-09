@@ -245,7 +245,8 @@ Com `SAAS=1`, uma instalação atende vários clientes, cada um na própria cont
 - **Operação:**
   - backup diário de todos os bancos, que pode ir criptografado para R2, B2 ou S3 (`BACKUP_S3_*`);
   - os bancos de unidades paradas são fechados para economizar memória;
-  - o WhatsApp por QR de uma conta bloqueada sai do ar e volta sozinho quando ela paga.
+  - o WhatsApp por QR de uma conta bloqueada sai do ar e volta sozinho quando ela paga;
+  - depois de `SAAS_DIAS_RETENCAO` dias sem acesso (cancelou ou não pagou), os dados da conta são apagados. O dono é avisado por e-mail uma semana antes, e conta suspensa por você nunca é apagada sozinha.
 - **Termos e privacidade:** os textos ficam em `/termos` e `/privacidade`, com os dados de `EMPRESA_*`. Revise com um advogado antes de vender.
 
 Todas as variáveis estão comentadas no [.env.example](.env.example).

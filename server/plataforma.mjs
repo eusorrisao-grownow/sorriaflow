@@ -8,6 +8,7 @@ import { planoDaConta } from './billing/eventos.mjs';
 import { usoDaConta, planoQueVale } from './billing/limites.mjs';
 import { reconciliarNumerosDasContas } from './billing/numeros.mjs';
 import { estadoDoBackup } from './backup-diario.mjs';
+import { prazoDaExclusao, exclusaoAutomaticaLigada } from './billing/retencao.mjs';
 import { bancosAbertos } from './rede.mjs';
 
 try {
@@ -38,9 +39,11 @@ function exigirAdmin(req) {
   if (!ehAdminDaPlataforma(req.authUser)) throw erro(403, 'Só o administrador da plataforma.');
 }
 
-function contaCliente(id) {
+function contaCliente(id, { alterar = true } = {}) {
   const conta = obterConta(id);
   if (!conta || conta.principal) throw erro(404, 'Conta não encontrada.');
+  // Dados apagados pela retenção: a conta fica só como histórico, sem pessoas nem unidades.
+  if (alterar && conta.dados_apagados_em) throw erro(409, 'Os dados desta conta já foram apagados.');
   return conta;
 }
 
@@ -71,7 +74,16 @@ function resumo(conta, { comUso = true } = {}) {
     ultimoAcesso: ultimoAcesso(conta.id),
     dono: dono ? { nome: dono.name, email: dono.email, emailConfirmado: Boolean(dono.email_confirmado_em) } : null,
     uso: comUso ? usoDaConta(conta.id) : null,
+    exclusao: dadosDaExclusao(conta),
   };
+}
+
+/** Quando os dados da conta serão (ou foram) apagados pela retenção. */
+function dadosDaExclusao(conta) {
+  if (conta.dados_apagados_em) return { apagadaEm: conta.dados_apagados_em };
+  const p = prazoDaExclusao(conta);
+  if (!p.apagarEm) return null;
+  return { apagarEm: p.apagarEm, avisadaEm: conta.aviso_exclusao_em || null, automatica: exclusaoAutomaticaLigada() };
 }
 
 /** Receita mensal: contas ativas, pagas em dia, com assinatura (cortesia não conta). */
@@ -83,7 +95,8 @@ function totais(contas) {
     pagantes: por((c) => c.status === 'ativa' && c.temAssinatura && c.situacao.liberada),
     cortesia: por((c) => c.status === 'ativa' && !c.temAssinatura),
     atrasadas: por((c) => c.situacao.aviso === 'atrasado'),
-    bloqueadas: por((c) => !c.situacao.liberada),
+    bloqueadas: por((c) => !c.situacao.liberada && !c.exclusao?.apagadaEm),
+    apagadas: por((c) => Boolean(c.exclusao?.apagadaEm)),
     receitaMensalCentavos: contas.filter((c) => c.status === 'ativa' && c.temAssinatura && c.situacao.liberada && c.plano).reduce((s, c) => s + c.plano.precoCentavos, 0),
     novas7dias: por((c) => Date.parse(c.criadoEm) > Date.now() - 7 * DIA),
   };
@@ -136,7 +149,8 @@ export function registerPlataformaRoutes(app) {
         pagantes: (c) => c.status === 'ativa' && c.temAssinatura && c.situacao.liberada,
         cortesia: (c) => c.status === 'ativa' && !c.temAssinatura,
         atrasadas: (c) => c.situacao.aviso === 'atrasado',
-        bloqueadas: (c) => !c.situacao.liberada,
+        bloqueadas: (c) => !c.situacao.liberada && !c.exclusao?.apagadaEm,
+        apagadas: (c) => Boolean(c.exclusao?.apagadaEm),
       };
       if (FILTROS[filtro]) contas = contas.filter(FILTROS[filtro]);
       res.json({ contas, totais: tudo });
@@ -146,7 +160,7 @@ export function registerPlataformaRoutes(app) {
   app.get(
     '/api/plataforma/contas/:id',
     rota((req, res) => {
-      const conta = contaCliente(req.params.id);
+      const conta = contaCliente(req.params.id, { alterar: false });
       const pessoas = redeDb
         .prepare('SELECT id, name AS nome, email, dono, ativo, email_confirmado_em, created_at FROM auth_users WHERE conta_id = ? ORDER BY dono DESC, created_at')
         .all(conta.id)
