@@ -1,5 +1,5 @@
 /**
- * Animações do ZapFlow: só nos momentos raros (entrada depois do login, troca entre CRM e Central,
+ * Animações do Grownow: só nos momentos raros (entrada depois do login, troca entre CRM e Central,
  * onboarding). Nada no que a pessoa faz o dia inteiro.
  *
  * A pessoa desliga em Perfil › Aparência (vale para este aparelho). Se o sistema operacional pede

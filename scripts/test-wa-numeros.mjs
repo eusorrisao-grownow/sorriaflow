@@ -1,5 +1,5 @@
 /**
- * ZapFlow Rede, Fase 2: vários números por unidade, cada um blindado.
+ * Grownow Rede, Fase 2: vários números por unidade, cada um blindado.
  * Usa um WhatsApp de mentira (scripts/lib/wa-worker-falso.mjs) no lugar do Baileys.
  *   node scripts/test-wa-numeros.mjs
  */

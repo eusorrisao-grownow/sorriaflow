@@ -1,5 +1,5 @@
 /**
- * ZapFlow Financeiro 3.0 — Validação Funcional Completa (18 cenários obrigatórios).
+ * Grownow Financeiro 3.0 — Validação Funcional Completa (18 cenários obrigatórios).
  * Executar SEMPRE isolado em memória:
  *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-finance-3.0.mjs
  */
@@ -40,7 +40,7 @@ import {
 import { recordTouchpoint } from '../server/tracking-v3.mjs';
 import { reason } from '../server/intel/reasoner.mjs';
 
-console.log('=== ZapFlow Financeiro 3.0 — Validação Funcional (18 cenários) ===');
+console.log('=== Grownow Financeiro 3.0 — Validação Funcional (18 cenários) ===');
 
 // Limpa seed demo no banco em memória para validar base zerada com exatidão
 db.exec('DELETE FROM fin_entries; DELETE FROM orders; DELETE FROM expenses; DELETE FROM proposals;');

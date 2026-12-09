@@ -151,8 +151,8 @@ function recordSendResult(messageId, result) {
 }
 
 /**
- * Mensagem que o atendente mandou direto do celular (fora do ZapFlow). Entra na conversa como
- * resposta humana e pausa a automação neste contato, como quando se responde pelo ZapFlow.
+ * Mensagem que o atendente mandou direto do celular (fora do Grownow). Entra na conversa como
+ * resposta humana e pausa a automação neste contato, como quando se responde pelo Grownow.
  * Só para contato que já existe: conversa pessoal do número não vira lead.
  * @param {{ phone: string, text: string, waId?: string }} input
  */
@@ -344,7 +344,7 @@ export async function handleInboundMessage({ phone, name, text, waId, send, meta
     if (!r) continue;
     if (r.resposta && respostaAutomatica && !skipAutomation) {
       const mid = uid('msg');
-      db.prepare("INSERT INTO messages (id, contact_id, sender, agent_name, body, meta_json, created_at) VALUES (?, ?, 'ai', 'ZapFlow', ?, ?, ?)").run(
+      db.prepare("INSERT INTO messages (id, contact_id, sender, agent_name, body, meta_json, created_at) VALUES (?, ?, 'ai', 'Grownow', ?, ?, ?)").run(
         mid, contact.id, r.resposta, JSON.stringify({ automatica: true, resposta: r.tipo }), new Date().toISOString()
       );
       recordSendResult(mid, await sendSafely(send, r.resposta));

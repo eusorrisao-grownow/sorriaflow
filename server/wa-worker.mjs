@@ -29,7 +29,7 @@ let tentativas = 0;
 let saindo = false;
 
 const enfileirar = filaPorConversa();
-// Mensagens que o próprio ZapFlow mandou: quando voltam como "fromMe", não viram duplicata.
+// Mensagens que o próprio Grownow mandou: quando voltam como "fromMe", não viram duplicata.
 const enviadasPorAqui = new Set();
 function lembrarEnviada(r) {
   const id = r?.key?.id;
@@ -65,7 +65,7 @@ async function conectar() {
   try {
     version = (await fetchLatestBaileysVersion()).version;
   } catch {}
-  sock = makeWASocket({ version, auth: state, printQRInTerminal: false, logger: pino({ level: 'silent' }), browser: ['ZapFlow OS', 'Chrome', '1.0.0'], syncFullHistory: false });
+  sock = makeWASocket({ version, auth: state, printQRInTerminal: false, logger: pino({ level: 'silent' }), browser: ['Grownow', 'Chrome', '1.0.0'], syncFullHistory: false });
   sock.ev.on('creds.update', saveCreds);
 
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {

@@ -1,5 +1,5 @@
 /**
- * Bateria funcional completa — ZapFlow Rastreamento 3.0 | Paid Media & Revenue Intelligence
+ * Bateria funcional completa — Grownow Rastreamento 3.0 | Paid Media & Revenue Intelligence
  * Valida todos os 21 cenários obrigatórios com valores, vínculos e resultados reais (limpa dados de teste ao final).
  */
 import assert from 'node:assert/strict';
@@ -54,7 +54,7 @@ async function test(name, fn) {
   console.log(`  ✓ ${name}`);
 }
 
-console.log('=== ZapFlow Rastreamento 3.0 — Validação Funcional ===');
+console.log('=== Grownow Rastreamento 3.0 — Validação Funcional ===');
 try {
   const now = new Date().toISOString();
 

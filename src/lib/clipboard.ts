@@ -1,6 +1,6 @@
 // Copiar para a área de transferência funcionando também sem HTTPS.
 // O navigator.clipboard só existe em contexto seguro (HTTPS ou localhost);
-// quem abre o ZapFlow por http://IP-do-servidor:4180 cai no fallback.
+// quem abre o Grownow por http://IP-do-servidor:4180 cai no fallback.
 export async function copyToClipboard(text: string): Promise<boolean> {
   if (window.isSecureContext && navigator.clipboard?.writeText) {
     try {

@@ -306,7 +306,7 @@ export function answerCrmIntel(question) {
     title,
     answer,
     intent: 'crm_intel',
-    sources: [{ name: 'CRM ZapFlow', note: 'sqlite' }],
+    sources: [{ name: 'CRM Grownow', note: 'sqlite' }],
     suggestions: extra.suggestions || [
       'Leads sem resposta',
       'Campanhas que mais converteram',

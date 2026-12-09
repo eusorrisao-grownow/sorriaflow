@@ -28,7 +28,7 @@ export default defineConfig({
     proxy: {
       '/api': proxyDaApi,
       '/mcp': proxyDaApi,
-      // Página pública do cliente (aprovar, aceitar, dar nota): quem serve é o servidor do ZapFlow.
+      // Página pública do cliente (aprovar, aceitar, dar nota): quem serve é o servidor do Grownow.
       '/c/': proxyDaApi,
     },
   },

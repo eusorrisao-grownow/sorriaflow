@@ -20,7 +20,7 @@ export const DB_PATH = BANCO_EM_MEMORIA ? ':memory:' : path.join(DATA_DIR, 'crm.
 // não tem como vazar dado: os dados das outras unidades nem estão no arquivo.
 //
 // A unidade principal é o banco de sempre (data/crm.sqlite). Quem já usava o
-// ZapFlow continua nela sem perceber nada.
+// Grownow continua nela sem perceber nada.
 
 const principal = new DatabaseSync(DB_PATH);
 const contextoUnidade = new AsyncLocalStorage();
@@ -61,8 +61,17 @@ const BOOT_ID = Date.now().toString(36);
 function subirVersao(conn) {
   versaoContatos.set(conn, (versaoContatos.get(conn) || 0) + 1);
 }
+// Cada conexão aberta ganha um número próprio: banco fechado por estar parado e reaberto não
+// repete uma versão antiga (a tela acharia que nada mudou).
+const geracaoDaConexao = new WeakMap();
+let geracoes = 0;
+function geracao(conn) {
+  if (!geracaoDaConexao.has(conn)) geracaoDaConexao.set(conn, ++geracoes);
+  return geracaoDaConexao.get(conn);
+}
 export function versaoDosContatos() {
-  return `${BOOT_ID}.${versaoContatos.get(conexaoAtual()) || 0}`;
+  const conn = conexaoAtual();
+  return `${BOOT_ID}.${geracao(conn)}.${versaoContatos.get(conn) || 0}`;
 }
 function vigiarEscrita(conn, stmt) {
   return new Proxy(stmt, {

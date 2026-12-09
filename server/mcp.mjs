@@ -117,7 +117,7 @@ export async function handleMcpRequest(req, res) {
       result: {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'zapflow-os-crm', version: '1.0.0' },
+        serverInfo: { name: 'grownow-crm', version: '1.0.0' },
       },
     });
   }

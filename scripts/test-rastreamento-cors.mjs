@@ -1,6 +1,6 @@
 /**
  * SDK de rastreamento num site do cliente (outra origem): o navegador só deixa mandar o evento
- * se o ZapFlow liberar aquela origem. Só origens cadastradas no site, e sem cookie.
+ * se o Grownow liberar aquela origem. Só origens cadastradas no site, e sem cookie.
  *   node scripts/test-rastreamento-cors.mjs
  */
 import assert from 'node:assert/strict';

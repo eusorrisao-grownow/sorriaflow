@@ -1,4 +1,4 @@
-// "Ver como": o dono (ou quem gerencia a equipe) vê o ZapFlow exatamente como outra pessoa vê.
+// "Ver como": o dono (ou quem gerencia a equipe) vê o Grownow exatamente como outra pessoa vê.
 //
 // - Só leitura: nada é gravado enquanto o modo está ligado (403 VER_COMO_SO_LEITURA).
 // - Vale só para a sessão de quem ligou (guardado no servidor, não num cookie que se copia).
@@ -9,7 +9,7 @@
 //   durante o modo ficam no nome de quem está olhando.
 // Como funciona: antes da escolha da unidade, a requisição passa a ser da pessoa vista
 // (req.authUser), e quem está olhando fica em req.verComoPor.
-import { ehDono, redeDb, unidadesPermitidas } from './rede.mjs';
+import { ehDono, redeDb, unidadesPermitidas, mesmaConta } from './rede.mjs';
 import { abaixoNaHierarquia, contida, permissoesNaUnidade, temEspecial } from './permissoes.mjs';
 import { registrarAuditoria } from './auditoria.mjs';
 
@@ -21,7 +21,8 @@ function pessoa(id) {
 
 /** Quem está olhando pode ver como `alvo`? Devolve o motivo quando não pode. */
 export function podeVerComo(real, alvo) {
-  if (!alvo || !alvo.ativo) return 'Pessoa não encontrada ou desativada.';
+  // Pessoa de outra conta é como se não existisse (nem o dono vê como ela).
+  if (!alvo || !alvo.ativo || !mesmaConta(real, alvo.id)) return 'Pessoa não encontrada ou desativada.';
   if (alvo.id === real.id) return 'Você já está vendo como você.';
   if (alvo.dono) return 'Não dá para ver como o dono.';
   if (ehDono(real)) return null;

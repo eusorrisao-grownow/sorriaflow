@@ -91,7 +91,7 @@ export async function montarModelos(descricao) {
     recurso: 'modelos',
     maxTokens: 1800,
     sistema:
-      'Você monta modelos de processo para o ZapFlow, um sistema de operação sem nicho. A partir da descrição da empresa, proponha de 1 a 4 modelos ' +
+      'Você monta modelos de processo para o Grownow, um sistema de operação sem nicho. A partir da descrição da empresa, proponha de 1 a 4 modelos ' +
       '(um por tipo de trabalho que ela vende). Cada modelo: etapas em ordem, com duração realista em dias e entregáveis concretos; e o pós-venda (retorno, garantia, revisão, recompra) em dias depois do fim. ' +
       'Responda SÓ com JSON neste formato: {"modelos":[{"nome":"","descricao":"","dias_uteis":true,"etapas":[{"nome":"","duracao_dias":1,"entregaveis":[""]}],"pos_venda":[{"tipo":"retorno|garantia|revisao|recompra|upsell|outro","titulo":"","dias":7,"mensagem":"pode usar {primeiro_nome} e {processo}"}]}]}. Português do Brasil.',
     pergunta: d,

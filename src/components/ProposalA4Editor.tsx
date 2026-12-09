@@ -66,7 +66,7 @@ const DOC_KIND_LABEL: Record<string, string> = {
   aviso: 'AVISO / COMUNICADO',
 };
 
-export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS', pixKey = '', templateMode = false, onSaveTemplate }: Props) {
+export function ProposalA4Editor({ proposal, contact, systemName = 'Grownow', pixKey = '', templateMode = false, onSaveTemplate }: Props) {
   const [margins, setMargins] = useState<ProposalMarginsCm>(() => ({ ...DEFAULT_PROPOSAL_MARGINS }));
   const [themeId, setThemeId] = useState<A4ThemeId>('executivo');
   const [scale, setScale] = useState(0.9);

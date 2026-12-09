@@ -1,4 +1,4 @@
-/* ZapFlow — linguagem visual própria (kit).
+/* Grownow — linguagem visual própria (kit).
    Tinta preta + verde-lima como assinatura; tons pastel só para dizer "o que é" (ícone, status). */
 
 :root {
@@ -1633,7 +1633,7 @@ html[data-animacoes='desligadas']::view-transition-group(*),
 html[data-animacoes='desligadas']::view-transition-old(*),
 html[data-animacoes='desligadas']::view-transition-new(*) { animation: none !important; }
 
-/* ══ Mascote (o bonequinho do ZapFlow) ══════════════════════════════════════
+/* ══ Mascote (o bonequinho do Grownow) ══════════════════════════════════════
    Só nas telas de momento (boas-vindas, novidades, onboarding). src/components/Mascote.tsx */
 .masc { display: block; overflow: visible; }
 .masc g, .masc path, .masc circle, .masc ellipse { transform-box: view-box; }

@@ -138,7 +138,8 @@ export function registerRateiosRoutes(app) {
       const empresas = redeDb
         .prepare("SELECT id, nome, cor FROM rede_empresas WHERE status = 'ativa' ORDER BY nome")
         .all()
-        .filter((e) => ehDono(req.authUser) || podeEditarPadroes(req.authUser, e.id))
+        // podeEditarPadroes já inclui o dono, e só da conta dele.
+        .filter((e) => podeEditarPadroes(req.authUser, e.id))
         .map((e) => ({ ...e, unidades: unidadesAtivasDa(e.id), rateios: rateiosDa(e.id) }));
       return { empresas, criterios: CRITERIOS };
     })

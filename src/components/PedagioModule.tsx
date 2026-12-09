@@ -44,7 +44,7 @@ export const PedagioModule: React.FC = () => (
         </div>
 
         <p className="pedagio-terms">
-          Ao usar o ZapFlow você concorda com os{' '}
+          Ao usar o Grownow você concorda com os{' '}
           <a href="/termos-de-uso.html" target="_blank" rel="noreferrer">
             Termos de Uso
           </a>

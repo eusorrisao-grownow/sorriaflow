@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { startTestServer } from './lib/servidor-de-teste.mjs';
 
-const { api, stop, base, novoCliente } = await startTestServer({ env: { APP_URL: 'https://zapflow.exemplo.com' } });
+const { api, stop, base, novoCliente } = await startTestServer({ env: { APP_URL: 'https://grownow.exemplo.com' } });
 const ok = async (p, init) => {
   const r = await api(p, init);
   assert.ok(r.status < 300, `${init?.method || 'GET'} ${p} → ${r.status} ${r.text}`);
@@ -42,7 +42,7 @@ try {
   let r = await ok(`/api/processos/${proc.id}/entregaveis/${logo.id}/aprovacao`, { method: 'POST', body: { link: 'https://drive.exemplo.com/logo' } });
   assert.equal(r.processo.etapas[0].status, 'bloqueada', 'etapa espera o cliente');
   assert.equal(r.processo.etapas[0].bloqueio_tipo, 'cliente');
-  assert.match(r.link, /^https:\/\/zapflow\.exemplo\.com\/c\//);
+  assert.match(r.link, /^https:\/\/grownow\.exemplo\.com\/c\//);
   let m = (await msgs(cli.id)).at(-1);
   assert.match(m.body, /“Logo” \(Identidade visual\) está pronto/);
   assert.match(m.body, /APROVO/);

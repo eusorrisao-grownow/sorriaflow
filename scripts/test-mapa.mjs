@@ -1,5 +1,5 @@
 /**
- * ZapFlow Rede, Fase 3: mapa vivo da unidade e visão de águia do dono.
+ * Grownow Rede, Fase 3: mapa vivo da unidade e visão de águia do dono.
  *   node scripts/test-mapa.mjs
  */
 import assert from 'node:assert/strict';

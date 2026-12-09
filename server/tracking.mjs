@@ -2,7 +2,7 @@
 // Fluxo: anúncio/site -> /r/:slug (registra clique + gera código ZFxxxxx) -> wa.me com o código
 // -> primeira mensagem do cliente contém o código -> lead atribuído à campanha (first-touch).
 import crypto from 'node:crypto';
-import { db, getSetting, setSetting, uid, localDate, inicioDoDiaLocal } from './db.mjs';
+import { db, getSetting, setSetting, uid, localDate, inicioDoDiaLocal, ehUnidadePrincipal, unidadeAtualId } from './db.mjs';
 
 const somarDias = (dia, n) => new Date(Date.parse(`${dia}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 import { recordTouchpoint } from './tracking-v3.mjs';
@@ -252,10 +252,10 @@ function buildOverview(days) {
   return { days, since: sinceIso, totals, series, channels, campaigns, links: linkStats, journeys, config: getTrackingConfig() };
 }
 
-function snippetSource(base) {
-  return `/*! ZapFlow · rastreamento de origem para botões de WhatsApp */
+function snippetSource(base, unidade = '') {
+  return `/*! Grownow · rastreamento de origem para botões de WhatsApp */
 (function(){
-  var BASE=${JSON.stringify(base)};var K="zf_origem";
+  var BASE=${JSON.stringify(base)};var U=${JSON.stringify(unidade)};var K="zf_origem";
   var KEYS=["utm_source","utm_medium","utm_campaign","utm_content","utm_term","gclid","fbclid","gbraid","wbraid"];
   var q=new URLSearchParams(location.search),s={},hit=false;
   try{s=JSON.parse(localStorage.getItem(K)||"{}")}catch(e){}
@@ -269,7 +269,7 @@ function snippetSource(base) {
     hit=true;
   }
   if(hit){s.landing=location.href.split("#")[0];s.referrer=document.referrer||"";try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
-  function url(){var p=new URLSearchParams();for(var k in s){if(s[k])p.set(k,s[k])}if(!s.landing)p.set("landing",location.href.split("#")[0]);return BASE+"/r/site?"+p.toString()}
+  function url(){var p=new URLSearchParams();for(var k in s){if(s[k])p.set(k,s[k])}if(!s.landing)p.set("landing",location.href.split("#")[0]);if(U)p.set("u",U);return BASE+"/r/site?"+p.toString()}
   function patch(){var u=url();document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],a[href^="whatsapp:"],a[data-zapflow]').forEach(function(a){if(a.href!==u)a.href=u})}
   if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",patch)}else{patch()}
   new MutationObserver(function(){patch()}).observe(document.documentElement,{childList:true,subtree:true});
@@ -319,7 +319,7 @@ export function registerTrackingRoutes(app, { getConnectedNumber } = {}) {
     );
     const number = String(cfg.waNumber || getConnectedNumber?.() || '').replace(/\D/g, '');
     if (!number) {
-      return res.status(503).type('html').send('<p style="font-family:sans-serif">WhatsApp de destino não configurado no ZapFlow.</p>');
+      return res.status(503).type('html').send('<p style="font-family:sans-serif">WhatsApp de destino não configurado no Grownow.</p>');
     }
     const message = `${(link?.message || cfg.defaultMessage || 'Olá!').trim()} (cód. ${ref})`;
     res.redirect(302, `https://wa.me/${number}?text=${encodeURIComponent(message)}`);
@@ -328,7 +328,8 @@ export function registerTrackingRoutes(app, { getConnectedNumber } = {}) {
   app.get('/api/tracking/snippet.js', (req, res) => {
     const cfg = getTrackingConfig();
     const base = (cfg.publicBaseUrl || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
-    res.type('application/javascript').send(snippetSource(base));
+    // Fora da unidade principal o link leva ?u=, senão o clique cairia na principal (outra empresa/conta).
+    res.type('application/javascript').send(snippetSource(base, ehUnidadePrincipal() ? '' : unidadeAtualId()));
   });
 
   app.get('/api/tracking/overview', (req, res) => {
@@ -400,7 +401,7 @@ export function registerTrackingRoutes(app, { getConnectedNumber } = {}) {
       const when = new Date(row.event_time).toISOString().slice(0,19).replace('T',' ');
       lines.push([row.click_id_value,conversionName,when,row.value.toFixed(2),row.currency,row.dedup_id].map(csvCell).join(','));
     }
-    res.setHeader('Content-Disposition', 'attachment; filename="zapflow-conversoes-google-ads.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="grownow-conversoes-google-ads.csv"');
     res.type('text/csv').send(lines.join('\n'));
   });
 
@@ -464,7 +465,7 @@ export function registerTrackingRoutes(app, { getConnectedNumber } = {}) {
       ? db.prepare('SELECT id, name, price, category, description FROM products WHERE id = ?').get(cur.recommended_product_id) || null
       : null;
     const sysCfg = getSetting('system_config', {
-      systemName: 'ZapFlow OS',
+      systemName: 'Grownow',
       operatorName: 'Equipe Comercial',
       operatorEmail: 'operacao@zapflow.local',
     });
@@ -551,7 +552,7 @@ export function registerTrackingRoutes(app, { getConnectedNumber } = {}) {
         String(c.created_at).slice(0, 10),
       ].map((v) => celulaCsv(v, ';')).join(';'));
     }
-    res.setHeader('Content-Disposition', 'attachment; filename="zapflow-clientes.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="grownow-clientes.csv"');
     res.type('text/csv').send('\uFEFF' + lines.join('\n'));
   });
 }

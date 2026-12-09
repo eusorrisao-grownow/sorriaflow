@@ -1,7 +1,7 @@
 /**
  * Modelo de Relatório Executivo A4 (PDF/Impressão) portado de
  * secretaria-saude/src/app/relatorio/marcacao/print/relatorio-marcacao-print-client.tsx
- * e adaptado para todos os relatórios em PDF do ZapFlow OS.
+ * e adaptado para todos os relatórios em PDF do Grownow.
  */
 import type { BootstrapData } from '../types';
 import { escapeHtml, openHtmlPrintWindow } from './proposal-a4';
@@ -153,7 +153,7 @@ export function buildExecutiveReportHtml(spec: ExecutiveReportSpec): string {
     <div class="cover-meta">
       <div><span>PERÍODO DE REFERÊNCIA</span><strong>${escapeHtml(spec.periodLabel)}</strong></div>
       <div><span>EMITIDO EM</span><strong>${dateStr} às ${timeStr}</strong></div>
-      <div><span>ORIGEM DOS DADOS</span><strong>Banco SQLite local (ZapFlow OS)</strong></div>
+      <div><span>ORIGEM DOS DADOS</span><strong>Banco SQLite local (Grownow)</strong></div>
       <div><span>SEÇÕES</span><strong>${spec.sections.length} cadernos analíticos</strong></div>
     </div>
     <div class="page-footer">
@@ -284,7 +284,7 @@ export function buildExecutiveReportHtml(spec: ExecutiveReportSpec): string {
 </html>`;
 }
 
-export function openDailyCloseExecutiveReport(data: BootstrapData, workspaceName = 'ZapFlow OS') {
+export function openDailyCloseExecutiveReport(data: BootstrapData, workspaceName = 'Grownow') {
   const dc = data.dailyClose;
   const marginPct = dc.totalSales > 0 ? Math.round((dc.netProfit / dc.totalSales) * 100) : 0;
   const html = buildExecutiveReportHtml({
@@ -330,7 +330,7 @@ export function openDailyCloseExecutiveReport(data: BootstrapData, workspaceName
   openHtmlPrintWindow(html);
 }
 
-export function openDashboardExecutiveReport(data: BootstrapData, workspaceName = 'ZapFlow OS') {
+export function openDashboardExecutiveReport(data: BootstrapData, workspaceName = 'Grownow') {
   const totalPipeline = data.contacts.reduce((s, c) => s + Number(c.deal_value || 0), 0);
   const stageCounts: Record<string, number> = {};
   for (const c of data.contacts) stageCounts[c.stage] = (stageCounts[c.stage] || 0) + 1;
@@ -339,7 +339,7 @@ export function openDashboardExecutiveReport(data: BootstrapData, workspaceName 
   const html = buildExecutiveReportHtml({
     workspaceName,
     reportTitle: 'Relatório Executivo — Operação CRM',
-    subtitle: 'Panorama consolidado de funil comercial, propostas, pedidos operacionais e faturamento do ZapFlow.',
+    subtitle: 'Panorama consolidado de funil comercial, propostas, pedidos operacionais e faturamento do Grownow.',
     periodLabel: `Posição em ${new Date().toLocaleDateString('pt-BR')}`,
     sections: [
       {
@@ -377,7 +377,7 @@ export function openDashboardExecutiveReport(data: BootstrapData, workspaceName 
   openHtmlPrintWindow(html);
 }
 
-export function openProposalsExecutiveReport(data: BootstrapData, workspaceName = 'ZapFlow OS') {
+export function openProposalsExecutiveReport(data: BootstrapData, workspaceName = 'Grownow') {
   const openAmt = data.proposals.filter((p) => ['draft', 'sent'].includes(p.status)).reduce((s, p) => s + Number(p.amount || 0), 0);
   const accAmt = data.proposals.filter((p) => p.status === 'accepted').reduce((s, p) => s + Number(p.amount || 0), 0);
   const html = buildExecutiveReportHtml({

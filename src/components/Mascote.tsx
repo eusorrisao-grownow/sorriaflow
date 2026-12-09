@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 export type PoseMascote = 'normal' | 'acena' | 'feliz' | 'aponta' | 'pensa';
 
 /**
- * O bonequinho do ZapFlow (o mesmo robô do logo, de corpo inteiro). Só nas telas de momento:
+ * O bonequinho do Grownow (o mesmo robô do logo, de corpo inteiro). Só nas telas de momento:
  * boas-vindas, novidades e onboarding. Flutua, pisca, segue o mouse com os olhos e muda de pose.
  * As animações são CSS (kit.css, "Mascote") e param quando as animações estão desligadas.
  */

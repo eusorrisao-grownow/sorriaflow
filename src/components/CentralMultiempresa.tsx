@@ -39,7 +39,7 @@ function Marca() {
   return (
     <span className="ct-marca">
       <ZapFlowLogo size={32} />
-      <b>ZapFlow</b>
+      <b>Grownow</b>
     </span>
   );
 }

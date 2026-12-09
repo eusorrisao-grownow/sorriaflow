@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { db, getSetting, setSetting, uid } from './db.mjs';
-import { redeDb, migrarLoginParaRede, ehDono, ID_UNIDADE_PRINCIPAL } from './rede.mjs';
+import { redeDb, migrarLoginParaRede, ehDono, ID_UNIDADE_PRINCIPAL, ID_CONTA_PRINCIPAL, contaDoUsuario } from './rede.mjs';
 import { registrarAuditoria } from './auditoria.mjs';
 
 const SESSION_COOKIE = 'zapflow_sid';
@@ -46,7 +46,13 @@ redeDb.exec(`
 try { redeDb.exec('ALTER TABLE auth_users ADD COLUMN dono INTEGER NOT NULL DEFAULT 0'); } catch {}
 // Pessoa desativada não entra mais, mas o histórico dela fica.
 try { redeDb.exec('ALTER TABLE auth_users ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1'); } catch {}
+// Conta da pessoa: ela só existe dentro da conta dela (o e-mail continua único no servidor todo).
+try { redeDb.exec('ALTER TABLE auth_users ADD COLUMN conta_id TEXT'); } catch {}
+try { redeDb.exec('ALTER TABLE auth_audit_log ADD COLUMN conta_id TEXT'); } catch {}
+redeDb.exec('CREATE INDEX IF NOT EXISTS idx_auth_users_conta ON auth_users(conta_id)');
 migrarLoginParaRede();
+// Quem existia antes das contas é da conta Principal.
+redeDb.prepare('UPDATE auth_users SET conta_id = ? WHERE conta_id IS NULL').run(ID_CONTA_PRINCIPAL);
 
 function sha256(input) {
   return crypto.createHash('sha256').update(String(input)).digest('hex');
@@ -107,7 +113,7 @@ function isHttpsRequest(req) {
   return Boolean(req.secure || String(req.headers['x-forwarded-proto'] || '').toLowerCase().includes('https'));
 }
 
-function setSessionCookie(req, res, rawToken) {
+export function setSessionCookie(req, res, rawToken) {
   const parts = [
     `${SESSION_COOKIE}=${encodeURIComponent(rawToken)}`,
     'Path=/',
@@ -126,9 +132,10 @@ function clearSessionCookie(req, res) {
 }
 
 function logAudit(event, req, email = null, detail = null) {
+  const pessoa = email ? redeDb.prepare('SELECT id, name, conta_id FROM auth_users WHERE email = ?').get(String(email).toLowerCase()) : null;
   try {
     redeDb.prepare(
-      'INSERT INTO auth_audit_log (id, event, email, ip, user_agent, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO auth_audit_log (id, event, email, ip, user_agent, detail, created_at, conta_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(
       uid('aud'),
       event,
@@ -136,11 +143,12 @@ function logAudit(event, req, email = null, detail = null) {
       getClientIp(req).slice(0, 80),
       String(req.headers['user-agent'] || '').slice(0, 220),
       detail ? String(detail).slice(0, 300) : null,
-      new Date().toISOString()
+      new Date().toISOString(),
+      // E-mail que não existe não é de conta nenhuma: só o admin da plataforma vê.
+      pessoa?.conta_id || contaDoUsuario(req.authUser) || null
     );
   } catch {}
   // Entrar, sair, errar a senha e trocar a senha também ficam na auditoria da rede.
-  const pessoa = email ? redeDb.prepare('SELECT id, name FROM auth_users WHERE email = ?').get(String(email).toLowerCase()) : null;
   registrarAuditoria({
     tipo: 'login',
     userId: pessoa?.id || req.authUser?.id || null,
@@ -154,7 +162,7 @@ function logAudit(event, req, email = null, detail = null) {
   });
 }
 
-function createSession(userId, req) {
+export function createSession(userId, req) {
   const rawToken = crypto.randomBytes(32).toString('hex');
   const tokenHash = sha256(rawToken);
   const now = new Date();
@@ -207,17 +215,19 @@ export function hasAnyUser() {
 }
 
 // --- In-memory Sliding Window Rate Limiters ---
-function createRateLimiter({ windowMs, max }) {
+export function createRateLimiter({ windowMs, max, chave = null, mensagem = null }) {
   const hits = new Map();
   return (req, res, next) => {
-    const ip = getClientIp(req);
+    // chave(req): agrupa por outra coisa que não o IP (ex.: a conta). null = não limita esta requisição.
+    const ip = chave ? chave(req) : getClientIp(req);
+    if (ip == null) return next();
     const now = Date.now();
     const arr = (hits.get(ip) || []).filter((ts) => now - ts < windowMs);
     if (arr.length >= max) {
       const retrySec = Math.max(1, Math.ceil((windowMs - (now - arr[0])) / 1000));
       res.setHeader('Retry-After', String(retrySec));
       return res.status(429).json({
-        error: `Muitas tentativas. Aguarde ${retrySec}s antes de tentar novamente.`,
+        error: mensagem ? mensagem(retrySec) : `Muitas tentativas. Aguarde ${retrySec}s antes de tentar novamente.`,
         retryAfterSeconds: retrySec,
       });
     }
@@ -279,6 +289,9 @@ const apiRateLimiter = createRateLimiter({ windowMs: 60 * 1000, max: (process.en
 export const mcpRateLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120 });
 
 // --- Security Headers Middleware ---
+// Com o desafio anti-robô do cadastro ligado, a página carrega o script e o quadro da Cloudflare (só eles).
+const TURNSTILE = Boolean(process.env.TURNSTILE_SITE_KEY);
+
 export function securityHeadersMiddleware(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -299,7 +312,7 @@ export function securityHeadersMiddleware(req, res, next) {
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'none'",
-      "frame-src 'none'",
+      TURNSTILE ? 'frame-src https://challenges.cloudflare.com' : "frame-src 'none'",
       "form-action 'self'",
       "manifest-src 'self'",
       "worker-src 'self' blob:",
@@ -308,8 +321,8 @@ export function securityHeadersMiddleware(req, res, next) {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       // Sem 'unsafe-inline': um onerror= ou <script> que escapar de algum filtro não roda.
-      "script-src 'self'",
-      // Só o próprio ZapFlow e os mapas (tiles e fontes do mapa ao vivo): nada mais sai da página.
+      TURNSTILE ? "script-src 'self' https://challenges.cloudflare.com" : "script-src 'self'",
+      // Só o próprio Grownow e os mapas (tiles e fontes do mapa ao vivo): nada mais sai da página.
       "connect-src 'self' https://tiles.openfreemap.org",
       "media-src 'self' blob: data:",
     ].join('; ')
@@ -414,6 +427,14 @@ const PUBLIC_API_PATHS = new Set([
   '/api/auth/logout',
   '/api/whatsapp/webhook',
   '/api/integrations/google-calendar/callback',
+  // Cadastro de conta nova (só existe com SAAS=1) e o link de confirmação do e-mail.
+  '/api/contas/cadastro',
+  '/api/auth/confirmar-email',
+  // Esqueci minha senha: pede o link e troca a senha com ele.
+  '/api/auth/esqueci',
+  '/api/auth/redefinir',
+  // Notificações do provedor de cobrança (conferidas pela assinatura do cabeçalho).
+  '/api/billing/mercadopago',
 ]);
 
 export function requireAuthMiddleware(req, res, next) {
@@ -457,6 +478,12 @@ export function requireAuthMiddleware(req, res, next) {
 }
 
 // --- Register Auth Routes ---
+// Outros módulos acrescentam campos ao /api/auth/status (ex.: o cadastro do SaaS) sem import circular.
+const extensoesDoStatus = [];
+export function estenderStatus(fn) {
+  extensoesDoStatus.push(fn);
+}
+
 export function registerAuthRoutes(app) {
   // Estas rotas são registradas antes do requireAuthMiddleware, então
   // req.authUser ainda não existe aqui: lê a sessão direto do cookie.
@@ -498,6 +525,7 @@ export function registerAuthRoutes(app) {
         https: isHttpsRequest(req),
         sessionsCount,
       },
+      ...Object.assign({}, ...extensoesDoStatus.map((f) => f(user))),
     });
   });
 
@@ -523,8 +551,8 @@ export function registerAuthRoutes(app) {
     const now = new Date().toISOString();
     const id = uid('usr');
     redeDb.prepare(
-      'INSERT INTO auth_users (id, name, email, role, password_hash, dono, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)'
-    ).run(id, name.slice(0, 120), email.slice(0, 160), 'admin', hashPassword(password), now, now);
+      'INSERT INTO auth_users (id, name, email, role, password_hash, dono, conta_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)'
+    ).run(id, name.slice(0, 120), email.slice(0, 160), 'admin', hashPassword(password), ID_CONTA_PRINCIPAL, now, now);
 
     // Sync operator profile in system_config
     const sysCfg = getSetting('system_config', {}) || {};
@@ -643,9 +671,14 @@ export function registerAuthRoutes(app) {
     if (!req.authUser) return res.status(401).json({ error: 'Não autenticado.' });
     // O registro de login é da rede inteira: só o dono vê.
     if (!ehDono(req.authUser)) return res.status(403).json({ error: 'Só o dono da rede vê o registro de acessos.' });
+    // Cada dono vê só os acessos da conta dele. Tentativas com e-mail que não existe
+    // (sem conta) aparecem para a conta Principal, que é a da instalação.
+    const conta = contaDoUsuario(req.authUser);
     const items = redeDb
-      .prepare('SELECT id, event, email, ip, detail, created_at FROM auth_audit_log ORDER BY created_at DESC LIMIT 30')
-      .all();
+      .prepare(
+        'SELECT id, event, email, ip, detail, created_at FROM auth_audit_log WHERE conta_id = ? OR (conta_id IS NULL AND ? = ?) ORDER BY created_at DESC LIMIT 30'
+      )
+      .all(conta, conta, ID_CONTA_PRINCIPAL);
     return res.json({ items });
   });
 }

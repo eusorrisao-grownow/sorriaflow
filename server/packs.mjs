@@ -154,7 +154,7 @@ export async function auditLeadWebsite(rawUrl) {
   try {
     // A URL pode vir de mensagem de cliente: só endereço público, conferindo cada redirecionamento.
     const { res, url: finalUrl } = await safeFetch(url, {
-      headers: { 'User-Agent': 'ZapFlowOS-LeadAuditor/1.0' },
+      headers: { 'User-Agent': 'Grownow-LeadAuditor/1.0' },
       signal: AbortSignal.timeout(8000),
       // Para ver título, viewport e link de WhatsApp, o começo da página basta.
       maxBytes: 512 * 1024,

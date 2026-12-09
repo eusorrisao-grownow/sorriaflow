@@ -10,7 +10,7 @@
 // - O contrato continua sendo `fin_contracts`: o Financeiro de hoje segue
 //   funcionando, agora com número, origem e itens.
 import { db, uid, localDate } from './db.mjs';
-import { redeDb } from './rede.mjs';
+import { redeDb, contaAtual } from './rede.mjs';
 const hoje = () => localDate().split('-').reverse().join('/');
 import { createContract, listContracts } from './finance-v3.mjs';
 import { computeCompositeCost, getProductComponents } from './catalog-v3.mjs';
@@ -492,7 +492,7 @@ export function listarContratos({ clienteId = null } = {}) {
   try {
     procs = new Map(db.prepare("SELECT contrato_id, COUNT(*) n, SUM(CASE WHEN status IN ('concluido','cancelado') THEN 0 ELSE 1 END) abertos FROM processos WHERE contrato_id IS NOT NULL GROUP BY contrato_id").all().map((r) => [r.contrato_id, r]));
   } catch {}
-  const nomes = new Map(redeDb.prepare('SELECT id, name FROM auth_users').all().map((u) => [u.id, u.name]));
+  const nomes = new Map(redeDb.prepare('SELECT id, name FROM auth_users WHERE conta_id = ?').all(contaAtual()).map((u) => [u.id, u.name]));
   const hoje = localDate();
   return base
     .filter((c) => !clienteId || c.contact_id === clienteId)

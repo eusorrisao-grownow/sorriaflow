@@ -60,7 +60,7 @@ export async function generatePixCharge({ key, merchantName, city, amount, txid 
     return { ok: false, error: 'Configure sua chave Pix em Conexões antes de gerar cobranças.' };
   }
 
-  const name = stripAccents(merchantName || 'ZAPFLOW').slice(0, 25) || 'ZAPFLOW';
+  const name = stripAccents(merchantName || 'GROWNOW').slice(0, 25) || 'GROWNOW';
   const cityClean = stripAccents(city || 'SAO PAULO').slice(0, 15) || 'SAO PAULO';
   const cleanTxid = stripAccents(txid).replace(/[^a-zA-Z0-9]/g, '').slice(0, 25) || `ZF${crypto.randomBytes(10).toString('hex').toUpperCase()}`;
   const desc = stripAccents(description).slice(0, 40);

@@ -519,7 +519,7 @@ export function RedeModule({ onToast, secao, soDaUnidade = false }: Props) {
                 <div key={u.id} className={`pg-linha ${u.status === 'arquivada' ? 'is-apagada' : ''}`} role="row">
                   <span role="cell" className="pg-unidade">
                     <strong>{u.nome}</strong>
-                    {u.principal && <span className="pg-etiqueta" title="O banco de sempre do ZapFlow. O WhatsApp por QR fica nesta unidade.">principal</span>}
+                    {u.principal && <span className="pg-etiqueta" title="O banco de sempre do Grownow. O WhatsApp por QR fica nesta unidade.">principal</span>}
                     {u.id === rede.unidadeAtual?.id && <span className="pg-etiqueta is-verde">aberta agora</span>}
                     {u.status === 'arquivada' && <span className="pg-etiqueta">arquivada</span>}
                   </span>

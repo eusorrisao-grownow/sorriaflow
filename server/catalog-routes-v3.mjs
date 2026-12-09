@@ -1,5 +1,5 @@
 // ============================================================================
-// ZapFlow OS — Rotas REST do Catálogo 3.0, Estoque, Fornecedores & Reposição
+// Grownow — Rotas REST do Catálogo 3.0, Estoque, Fornecedores & Reposição
 // ============================================================================
 
 import {

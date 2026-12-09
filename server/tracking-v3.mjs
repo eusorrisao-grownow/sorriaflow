@@ -1,5 +1,5 @@
 /**
- * ZapFlow Rastreamento 3.0 — Schema SQLite, Migração Idempotente,
+ * Grownow Rastreamento 3.0 — Schema SQLite, Migração Idempotente,
  * Modelo Independente de Campanhas, SDK Universal, Identidade,
  * Atribuição Multitoque, Funil, Financeiro, Vazamentos e Conversões.
  */
@@ -1740,7 +1740,7 @@ export function enqueueCommercialConversion({
 }
 
 export function universalSdkSource({ publicBaseUrl, siteKey, consentMode = true, collectPath = '/t/collect' }) {
-  return `/*! ZapFlow Universal Tracking SDK v3.0 — Não bloqueante, com consentimento e minimização de dados */
+  return `/*! Grownow Universal Tracking SDK v3.0 — Não bloqueante, com consentimento e minimização de dados */
 (function(w,d){
   var BASE=${JSON.stringify(publicBaseUrl)};
   var COLLECT=${JSON.stringify(collectPath)};

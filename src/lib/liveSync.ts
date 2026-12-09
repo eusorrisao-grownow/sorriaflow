@@ -1,4 +1,4 @@
-// Barramento leve de reatividade entre todos os módulos do ZapFlow sem exigir F5.
+// Barramento leve de reatividade entre todos os módulos do Grownow sem exigir F5.
 
 type SyncListener = (detail: { domains: string[]; ts: number }) => void;
 

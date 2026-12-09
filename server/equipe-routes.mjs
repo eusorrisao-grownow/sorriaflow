@@ -8,7 +8,17 @@
 //   edita os que ele mesmo criou.
 import { uid } from './db.mjs';
 import { hashPassword, validatePasswordStrength } from './auth-security.mjs';
-import { ehDono, redeDb, unidadeDaRequisicao } from './rede.mjs';
+import {
+  ID_CONTA_PRINCIPAL,
+  contaDaEmpresa,
+  contaDoUsuario,
+  ehDono,
+  empresaDaConta,
+  pessoaDaConta,
+  redeDb,
+  unidadeDaConta,
+  unidadeDaRequisicao,
+} from './rede.mjs';
 import {
   ACOES,
   CARDS,
@@ -28,10 +38,11 @@ import {
   temEspecial,
   unir,
 } from './permissoes.mjs';
-import { verificarAuditoria } from './auditoria.mjs';
+import { filtroDaConta, verificarAuditoria } from './auditoria.mjs';
 import { fotoDe } from './perfil.mjs';
 import { estadoVerComo } from './ver-como.mjs';
 import { celulaCsv } from './csv.mjs';
+import { barrarPeloLimite } from './billing/limites.mjs';
 
 // Quem desativa pessoas pergunta antes a estes verificadores (ex.: a carteira).
 // Cada um recebe o id e devolve uma mensagem que impede, ou nada.
@@ -76,15 +87,29 @@ function migrarCargosDeGestor() {
   }
 }
 
-function todasUnidades() {
-  return redeDb.prepare("SELECT id, empresa_id FROM rede_unidades WHERE status = 'ativa'").all();
+/** Unidades ativas da conta (nunca as de outra conta). */
+function todasUnidades(contaId) {
+  return redeDb
+    .prepare("SELECT u.id, u.empresa_id FROM rede_unidades u JOIN rede_empresas e ON e.id = u.empresa_id WHERE u.status = 'ativa' AND e.conta_id = ?")
+    .all(contaId || '-');
 }
 
-/** Unidades em que a pessoa tem a ação especial `especial` (dono: todas). */
+/** O cargo é desta conta? Modelo da rede (sem empresa) vale para todas; cargo de empresa, só para a conta dela. */
+function cargoDaConta(cargo, contaId) {
+  return Boolean(cargo) && (!cargo.empresaId || contaDaEmpresa(cargo.empresaId) === contaId);
+}
+
+/** Modelos da rede (cargos sem empresa) valem para todas as contas: só a conta Principal muda. */
+function podeMexerNoModelo(req) {
+  return ehDono(req.authUser) && contaDoUsuario(req.authUser) === ID_CONTA_PRINCIPAL;
+}
+
+/** Unidades em que a pessoa tem a ação especial `especial` (dono: todas as da conta). */
 function unidadesCom(user, especial) {
   if (!user) return [];
-  if (ehDono(user)) return todasUnidades().map((u) => u.id);
-  return todasUnidades()
+  const conta = contaDoUsuario(user);
+  if (ehDono(user)) return todasUnidades(conta).map((u) => u.id);
+  return todasUnidades(conta)
     .filter((u) => temEspecial(permissoesNaUnidade(user.id, u.id), especial))
     .map((u) => u.id);
 }
@@ -126,6 +151,7 @@ function formatarPessoa(p, acessos) {
 function validarAcessos(entrada, req, geridas) {
   if (!Array.isArray(entrada)) return { lista: [] };
   const dono = ehDono(req.authUser);
+  const conta = contaDoUsuario(req.authUser);
   const lista = [];
   for (const a of entrada.slice(0, 500)) {
     const tipo = a?.tipo === 'empresa' ? 'empresa' : a?.tipo === 'unidade' ? 'unidade' : null;
@@ -134,14 +160,14 @@ function validarAcessos(entrada, req, geridas) {
     if (!tipo || !alvoId) return { erro: 'Acesso inválido.' };
     if (!cargoId) return { erro: 'Escolha um cargo para cada unidade.' };
     const cargo = lerCargo(cargoId);
-    if (!cargo) return { erro: 'Cargo não encontrado.' };
+    if (!cargoDaConta(cargo, conta)) return { erro: 'Cargo não encontrado.' };
     const empresaDoAlvo = tipo === 'empresa' ? alvoId : empresaDaUnidade(alvoId);
     if (cargo.empresaId && cargo.empresaId !== empresaDoAlvo) return { erro: `O cargo "${cargo.nome}" é de outra empresa e não vale aqui.` };
     if (tipo === 'empresa') {
-      if (!redeDb.prepare('SELECT 1 FROM rede_empresas WHERE id = ?').get(alvoId)) return { erro: 'Empresa não encontrada.' };
+      if (!empresaDaConta(alvoId, conta)) return { erro: 'Empresa não encontrada.' };
       if (!dono) return { erro: 'Só o dono dá acesso a uma empresa inteira.' };
     } else {
-      if (!redeDb.prepare('SELECT 1 FROM rede_unidades WHERE id = ?').get(alvoId)) return { erro: 'Unidade não encontrada.' };
+      if (!unidadeDaConta(alvoId, conta)) return { erro: 'Unidade não encontrada.' };
       if (!dono) {
         if (!geridas.includes(alvoId)) return { erro: 'Você só dá acesso às unidades que gerencia.' };
         const minhas = permissoesNaUnidade(req.authUser.id, alvoId);
@@ -159,11 +185,11 @@ function validarAcessos(entrada, req, geridas) {
 }
 
 /** O cargo está ligado a algum acesso fora das unidades geridas (unidade de fora ou empresa inteira)? */
-function foraDasGeridas(cargoId, geridas) {
+function foraDasGeridas(cargoId, geridas, contaId) {
   return redeDb
     .prepare('SELECT tipo, alvo_id FROM rede_acessos WHERE cargo_id = ?')
     .all(cargoId)
-    .some((a) => (a.tipo === 'empresa' ? todasUnidades().filter((u) => u.empresa_id === a.alvo_id).some((u) => !geridas.includes(u.id)) : !geridas.includes(a.alvo_id)));
+    .some((a) => (a.tipo === 'empresa' ? todasUnidades(contaId).filter((u) => u.empresa_id === a.alvo_id).some((u) => !geridas.includes(u.id)) : !geridas.includes(a.alvo_id)));
 }
 
 function gravarAcessos(userId, lista) {
@@ -222,20 +248,24 @@ export function registerEquipeRoutes(app) {
     const geridas = exigirEquipe(req, res);
     if (!geridas) return;
     const dono = ehDono(req.authUser);
+    const conta = contaDoUsuario(req.authUser);
     const minhas = empresasGeridas(geridas);
     // Dentro de uma unidade (?escopo=unidade): os da rede e os da empresa dela.
     const empresaDoEscopo = req.query?.escopo === 'unidade' && geridas.includes(req.unidadeId) ? empresaDaUnidade(req.unidadeId) : null;
-    const nomes = Object.fromEntries(redeDb.prepare('SELECT id, nome FROM rede_empresas').all().map((e) => [e.id, e.nome]));
-    // Dentro da unidade, "pessoas" conta só quem trabalha nela.
+    const nomes = Object.fromEntries(redeDb.prepare('SELECT id, nome FROM rede_empresas WHERE conta_id = ?').all(conta).map((e) => [e.id, e.nome]));
+    // Dentro da unidade, "pessoas" conta só quem trabalha nela. Fora, só as pessoas da conta.
     const emUso = Object.fromEntries(
       (empresaDoEscopo
         ? redeDb
             .prepare("SELECT cargo_id, COUNT(DISTINCT user_id) n FROM rede_acessos WHERE (tipo = 'unidade' AND alvo_id = ?) OR (tipo = 'empresa' AND alvo_id = ?) GROUP BY cargo_id")
             .all(req.unidadeId, empresaDoEscopo)
-        : redeDb.prepare('SELECT cargo_id, COUNT(DISTINCT user_id) n FROM rede_acessos GROUP BY cargo_id').all()
+        : redeDb
+            .prepare('SELECT a.cargo_id, COUNT(DISTINCT a.user_id) n FROM rede_acessos a JOIN auth_users p ON p.id = a.user_id WHERE p.conta_id = ? GROUP BY a.cargo_id')
+            .all(conta)
       ).map((r) => [r.cargo_id, r.n])
     );
     const cargos = listarCargos()
+      .filter((c) => cargoDaConta(c, conta))
       .filter((c) => !c.empresaId || (empresaDoEscopo ? c.empresaId === empresaDoEscopo : dono || minhas.has(c.empresaId)))
       .map((c) => ({ ...c, empresa: c.empresaId ? nomes[c.empresaId] || null : null, pessoas: emUso[c.id] || 0 }));
     res.json({ ok: true, cargos });
@@ -253,13 +283,14 @@ export function registerEquipeRoutes(app) {
     const dono = ehDono(req.authUser);
     // A empresa do cargo é escolhida ao criar e não muda depois.
     let empresaId = atual ? atual.empresaId : texto(req.body?.empresaId, 80) || null;
-    if (!atual && !empresaId && !dono) {
+    // Cargo sem empresa é modelo da rede (vale para todas as contas): só a conta Principal cria.
+    if (!atual && !empresaId && (!dono || !podeMexerNoModelo(req))) {
       const minhas = [...empresasGeridas(geridas)];
       if (minhas.length === 1) empresaId = minhas[0];
       else return res.status(400).json({ error: 'Escolha para qual empresa é o cargo.' }), null;
     }
     if (!atual && empresaId) {
-      if (!redeDb.prepare('SELECT 1 FROM rede_empresas WHERE id = ?').get(empresaId)) return res.status(400).json({ error: 'Empresa não encontrada.' }), null;
+      if (!empresaDaConta(empresaId, contaDoUsuario(req.authUser))) return res.status(400).json({ error: 'Empresa não encontrada.' }), null;
       if (!dono && !empresasGeridas(geridas).has(empresaId)) return res.status(403).json({ error: 'Você só cria cargos nas empresas em que gerencia unidade.', code: 'SEM_PERMISSAO' }), null;
     }
     // O gestor não cria cargo com mais poder do que o dele nas unidades daquela empresa.
@@ -290,12 +321,14 @@ export function registerEquipeRoutes(app) {
   app.patch('/api/rede/cargos/:id', (req, res) => {
     const geridas = exigirEquipe(req, res);
     if (!geridas) return;
+    const conta = contaDoUsuario(req.authUser);
     const atual = lerCargo(req.params.id);
-    if (!atual) return res.status(404).json({ error: 'Cargo não encontrado.' });
+    if (!cargoDaConta(atual, conta)) return res.status(404).json({ error: 'Cargo não encontrado.' });
+    if (!atual.empresaId && !podeMexerNoModelo(req)) return res.status(403).json({ error: 'Os cargos-modelo da rede não mudam. Crie um cargo da sua empresa.', code: 'SEM_PERMISSAO' });
     if (!ehDono(req.authUser) && (atual.criadoPor !== req.authUser.id || !atual.empresaId)) return res.status(403).json({ error: atual.empresaId ? 'Você só edita os cargos que criou.' : 'Os cargos da rede só o dono muda.', code: 'SEM_PERMISSAO' });
     // Cargo em uso fora das unidades dele (outro gestor ligou numa unidade da mesma empresa):
     // mudar o cargo mudaria o poder de gente que ele não gerencia.
-    if (!ehDono(req.authUser) && foraDasGeridas(atual.id, geridas)) {
+    if (!ehDono(req.authUser) && foraDasGeridas(atual.id, geridas, conta)) {
       return res.status(403).json({ error: 'Este cargo também é usado em unidades que você não gerencia. Peça ao dono para mudar, ou crie um cargo novo.', code: 'SEM_PERMISSAO' });
     }
     const c = lerCorpoDoCargo(req, res, geridas, atual);
@@ -306,7 +339,7 @@ export function registerEquipeRoutes(app) {
       const emUso = redeDb
         .prepare('SELECT tipo, alvo_id FROM rede_acessos WHERE cargo_id = ?')
         .all(atual.id)
-        .flatMap((a) => (a.tipo === 'empresa' ? todasUnidades().filter((u) => u.empresa_id === a.alvo_id).map((u) => u.id) : [a.alvo_id]));
+        .flatMap((a) => (a.tipo === 'empresa' ? todasUnidades(conta).filter((u) => u.empresa_id === a.alvo_id).map((u) => u.id) : [a.alvo_id]));
       for (const u of new Set(emUso)) {
         const minhas = permissoesNaUnidade(req.authUser.id, u);
         if (!contida(c.permissoes, minhas) || !abaixoNaHierarquia(c.permissoes, minhas)) {
@@ -324,7 +357,8 @@ export function registerEquipeRoutes(app) {
     const geridas = exigirEquipe(req, res);
     if (!geridas) return;
     const atual = lerCargo(req.params.id);
-    if (!atual) return res.status(404).json({ error: 'Cargo não encontrado.' });
+    if (!cargoDaConta(atual, contaDoUsuario(req.authUser))) return res.status(404).json({ error: 'Cargo não encontrado.' });
+    if (!atual.empresaId && !podeMexerNoModelo(req)) return res.status(403).json({ error: 'Os cargos-modelo da rede não podem ser apagados.', code: 'SEM_PERMISSAO' });
     if (!ehDono(req.authUser) && (atual.criadoPor !== req.authUser.id || !atual.empresaId)) return res.status(403).json({ error: atual.empresaId ? 'Você só apaga os cargos que criou.' : 'Os cargos da rede só o dono apaga.', code: 'SEM_PERMISSAO' });
     const n = redeDb.prepare('SELECT COUNT(*) c FROM rede_acessos WHERE cargo_id = ?').get(atual.id).c;
     if (n) return res.status(409).json({ error: `Este cargo está em uso por ${n} ${n === 1 ? 'acesso' : 'acessos'}. Troque o cargo dessas pessoas antes.` });
@@ -337,13 +371,14 @@ export function registerEquipeRoutes(app) {
     const geridas = exigirEquipe(req, res);
     if (!geridas) return;
     const dono = ehDono(req.authUser);
-    const empresasGeridas = new Set(todasUnidades().filter((u) => geridas.includes(u.id)).map((u) => u.empresa_id));
+    const conta = contaDoUsuario(req.authUser);
+    const empresasGeridas = new Set(todasUnidades(conta).filter((u) => geridas.includes(u.id)).map((u) => u.empresa_id));
     // Dentro de uma unidade (?escopo=unidade): só quem trabalha nela, e só os acessos dela.
     const unidadeDoEscopo = req.query?.escopo === 'unidade' && geridas.includes(unidadeDaRequisicao()) ? unidadeDaRequisicao() : null;
-    const empresaDoEscopo = unidadeDoEscopo ? todasUnidades().find((u) => u.id === unidadeDoEscopo)?.empresa_id : null;
+    const empresaDoEscopo = unidadeDoEscopo ? todasUnidades(conta).find((u) => u.id === unidadeDoEscopo)?.empresa_id : null;
     const noEscopo = (a) => !unidadeDoEscopo || (a.tipo === 'unidade' ? a.alvo_id === unidadeDoEscopo : a.alvo_id === empresaDoEscopo);
     const acessos = redeDb.prepare('SELECT user_id, tipo, alvo_id, cargo_id FROM rede_acessos').all().filter(noEscopo);
-    const pessoas = redeDb.prepare('SELECT id, name, email, dono, ativo, created_at FROM auth_users ORDER BY name').all();
+    const pessoas = redeDb.prepare('SELECT id, name, email, dono, ativo, created_at FROM auth_users WHERE conta_id = ? ORDER BY name').all(conta);
     const visiveis = pessoas
       .map((p) => {
         const meus = acessos.filter((a) => a.user_id === p.id);
@@ -372,6 +407,7 @@ export function registerEquipeRoutes(app) {
     const erroSenha = validatePasswordStrength(senha);
     if (erroSenha) return res.status(400).json({ error: erroSenha });
     if (redeDb.prepare('SELECT 1 FROM auth_users WHERE email = ?').get(email)) return res.status(409).json({ error: 'Já existe uma pessoa com esse e-mail.' });
+    if (barrarPeloLimite(res, contaDoUsuario(req.authUser), 'usuarios')) return;
     const acessos = validarAcessos(req.body?.acessos, req, geridas);
     if (acessos.erro) return res.status(400).json({ error: acessos.erro });
     if (!ehDono(req.authUser) && !acessos.lista.length) return res.status(400).json({ error: 'Dê acesso a pelo menos uma unidade sua.' });
@@ -380,8 +416,8 @@ export function registerEquipeRoutes(app) {
     redeDb.exec('BEGIN');
     try {
       redeDb
-        .prepare("INSERT INTO auth_users (id, name, email, role, password_hash, dono, ativo, created_at, updated_at) VALUES (?, ?, ?, 'membro', ?, 0, 1, ?, ?)")
-        .run(id, nome, email, hashPassword(senha), t, t);
+        .prepare("INSERT INTO auth_users (id, name, email, role, password_hash, dono, ativo, conta_id, created_at, updated_at) VALUES (?, ?, ?, 'membro', ?, 0, 1, ?, ?, ?)")
+        .run(id, nome, email, hashPassword(senha), contaDoUsuario(req.authUser), t, t);
       gravarAcessos(id, acessos.lista);
       redeDb.exec('COMMIT');
     } catch (err) {
@@ -395,7 +431,7 @@ export function registerEquipeRoutes(app) {
   app.put('/api/rede/pessoas/:id/acessos', (req, res) => {
     const geridas = exigirEquipe(req, res);
     if (!geridas) return;
-    const alvo = redeDb.prepare('SELECT id, dono FROM auth_users WHERE id = ?').get(req.params.id);
+    const alvo = pessoaDaConta(req.params.id, contaDoUsuario(req.authUser));
     if (!alvo) return res.status(404).json({ error: 'Pessoa não encontrada.' });
     if (alvo.dono) return res.status(400).json({ error: 'O dono já vê tudo.' });
     if (alvo.id === req.authUser.id && !ehDono(req.authUser)) return res.status(403).json({ error: 'Você não muda os próprios acessos.', code: 'SEM_PERMISSAO' });
@@ -428,11 +464,12 @@ export function registerEquipeRoutes(app) {
     app.post(`/api/rede/pessoas/:id/${rota}`, (req, res) => {
       const geridas = exigirEquipe(req, res);
       if (!geridas) return;
-      const alvo = redeDb.prepare('SELECT id, dono FROM auth_users WHERE id = ?').get(req.params.id);
+      const alvo = pessoaDaConta(req.params.id, contaDoUsuario(req.authUser));
       if (!alvo) return res.status(404).json({ error: 'Pessoa não encontrada.' });
       if (!podeMexerNaPessoa(req, alvo, geridas)) {
         return res.status(403).json({ error: alvo.dono ? 'O dono não pode ser desativado.' : 'Esta pessoa também trabalha em unidades que você não gerencia.', code: 'SEM_PERMISSAO' });
       }
+      if (ativo && !alvo.ativo && barrarPeloLimite(res, contaDoUsuario(req.authUser), 'usuarios')) return;
       if (!ativo) {
         const msg = verificarAntesDeDesativar(alvo.id);
         if (msg) return res.status(409).json({ error: msg, code: 'TEM_CARTEIRA' });
@@ -450,8 +487,10 @@ export function registerEquipeRoutes(app) {
     const dono = ehDono(req.authUser);
     const unidades = unidadesCom(req.authUser, 'ver_auditoria');
     if (!dono && !unidades.length) return res.status(403).json({ error: 'Seu cargo não vê a auditoria.', code: 'SEM_PERMISSAO' }), null;
-    const onde = [];
-    const args = [];
+    // Nunca sai da conta de quem pede, nem para o dono.
+    const daConta = filtroDaConta(contaDoUsuario(req.authUser));
+    const onde = [daConta.sql];
+    const args = [...daConta.args];
     if (!dono) {
       // Quem não é dono vê só o que aconteceu nas próprias unidades.
       onde.push(`unidade_id IN (${unidades.map(() => '?').join(', ')})`);
@@ -504,7 +543,8 @@ export function registerEquipeRoutes(app) {
   });
 
   app.get('/api/rede/auditoria/verificar', (req, res) => {
-    if (req.authType !== 'session' || !ehDono(req.authUser)) return res.status(403).json({ error: 'Só o dono verifica a corrente da auditoria.' });
+    // A corrente é do servidor inteiro (todas as contas): só o dono da conta Principal confere.
+    if (req.authType !== 'session' || !podeMexerNoModelo(req)) return res.status(403).json({ error: 'Só o dono verifica a corrente da auditoria.' });
     res.json({ ok: true, ...verificarAuditoria() });
   });
 

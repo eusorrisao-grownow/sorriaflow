@@ -93,6 +93,9 @@ import { OnboardingWizard } from './components/OnboardingWizard';
 import { AutoReplyPanel } from './components/AutoReplyPanel';
 import { TextoWhatsapp, Selo, EtiquetaAutomatica, EtiquetaIa, rotuloDia, mesmoDia, hora as horaWa } from './components/WhatsAppChat';
 import { AuthGate, type AuthUser } from './components/AuthGate';
+import { AvisoConfirmarEmail } from './components/EntradaSaas';
+import { MeuPlano, AvisoDoPlano, type ResumoAssinatura } from './components/MeuPlano';
+import { PainelPlataforma } from './components/PainelPlataforma';
 import { RedeSwitcher } from './components/RedeSwitcher';
 import { RedeModule } from './components/RedeModule';
 import { CentralMultiempresa, EscolhaEntrada } from './components/CentralMultiempresa';
@@ -323,6 +326,14 @@ export default function App() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authInitialized, setAuthInitialized] = useState(true);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  // Modo SaaS (SAAS=1): cadastro aberto, chave do anti-robô e se o e-mail já foi confirmado.
+  const [saasInfo, setSaasInfo] = useState<{ saas: boolean; turnstileSiteKey?: string | null; diasDeTeste?: number; emailConfirmado?: boolean; assinatura?: ResumoAssinatura | null; plataformaAdmin?: boolean }>({ saas: false });
+  const [painelPlataforma, setPainelPlataforma] = useState(false);
+  const [avisoEmailFechado, setAvisoEmailFechado] = useState(false);
+  // Meu plano: aberto pelo topo, pelo aviso, por ?plano ou na volta do Mercado Pago (?plano=voltou).
+  const [planoAberto, setPlanoAberto] = useState(() => new URLSearchParams(window.location.search).has('plano'));
+  const [voltouDoPagamento] = useState(() => new URLSearchParams(window.location.search).get('plano') === 'voltou');
+  const [avisoPlanoFechado, setAvisoPlanoFechado] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingStart, setOnboardingStart] = useState<'perfil' | 'whatsapp'>('perfil');
   const [data, setData] = useState<BootstrapData | null>(null);
@@ -394,7 +405,7 @@ export default function App() {
   const [vsUrl, setVsUrl] = useState('http://127.0.0.1:3900');
 
   const [pixKey, setPixKey] = useState('');
-  const [pixMerchant, setPixMerchant] = useState('ZAPFLOW');
+  const [pixMerchant, setPixMerchant] = useState('GROWNOW');
   const [pixCity, setPixCity] = useState('SAO PAULO');
 
   // Bloco 2: Funil Operacional, Estoque, Fornecedores & Caixa
@@ -566,7 +577,7 @@ export default function App() {
   const startMicRecording = async () => {
     if (!selectedContactId) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      showToast('O microfone só funciona com HTTPS. Acesse o ZapFlow por um domínio com HTTPS (ou pelo próprio computador em 127.0.0.1).');
+      showToast('O microfone só funciona com HTTPS. Acesse o Grownow por um domínio com HTTPS (ou pelo próprio computador em 127.0.0.1).');
       return;
     }
     try {
@@ -988,11 +999,11 @@ export default function App() {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ skills }),
       });
       if (!response.headers.get('content-type')?.includes('application/json')) {
-        throw new Error(`O servidor respondeu fora do formato da API (HTTP ${response.status}). Reinicie o servidor do ZapFlow com npm start e atualize a página.`);
+        throw new Error(`O servidor respondeu fora do formato da API (HTTP ${response.status}). Reinicie o servidor do Grownow com npm start e atualize a página.`);
       }
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || `Erro HTTP ${response.status}`);
-      if (!result.ok || !Array.isArray(result.skills)) throw new Error('O servidor não confirmou as skills salvas. Reinicie o servidor do ZapFlow e tente novamente.');
+      if (!result.ok || !Array.isArray(result.skills)) throw new Error('O servidor não confirmou as skills salvas. Reinicie o servidor do Grownow e tente novamente.');
       setData(previous => previous ? { ...previous, agents: previous.agents.map(item => item.id === agentId ? { ...item, skills: result.skills } : item) } : previous);
       showToast(`Skill ${enabled ? 'vinculada a' : 'removida de'} ${agent.name}`);
     } catch (error) {
@@ -1051,7 +1062,7 @@ export default function App() {
     }
     if (json.pixConfig) {
       setPixKey(json.pixConfig.key || '');
-      setPixMerchant(json.pixConfig.merchantName || 'ZAPFLOW');
+      setPixMerchant(json.pixConfig.merchantName || 'GROWNOW');
       setPixCity(json.pixConfig.city || 'SAO PAULO');
     }
     if (!selectedContactId && json.contacts.length > 0) {
@@ -1108,6 +1119,26 @@ export default function App() {
         const st = await res.json();
         if (!active) return;
         setAuthInitialized(Boolean(st.initialized));
+        setSaasInfo({ saas: Boolean(st.saas), turnstileSiteKey: st.turnstileSiteKey || null, diasDeTeste: st.diasDeTeste, emailConfirmado: st.emailConfirmado, assinatura: st.assinatura ?? null, plataformaAdmin: Boolean(st.plataformaAdmin) });
+        if (new URLSearchParams(window.location.search).has('plano')) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('plano');
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }
+        // Link de confirmação aberto com a sessão já ativa: confirma aqui mesmo.
+        const tokenConfirmar = new URLSearchParams(window.location.search).get('confirmar');
+        if (st.authenticated && tokenConfirmar) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('confirmar');
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+          fetch('/api/auth/confirmar-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tokenConfirmar }) })
+            .then(async (r) => {
+              const j = await r.json().catch(() => ({}));
+              if (r.ok) setSaasInfo((v) => ({ ...v, emailConfirmado: true }));
+              showToast(r.ok ? j.mensagem || 'E-mail confirmado.' : j.error || 'Este link de confirmação não vale mais.');
+            })
+            .catch(() => undefined);
+        }
         // Conta nova que ainda não terminou os primeiros passos vê a primeira conta; quem atualizou
         // vê as novidades. As duas são tela inteira antes do painel.
         const verPrimeiraConta = new URLSearchParams(window.location.search).get('preview') === 'primeira-conta';
@@ -1132,6 +1163,18 @@ export default function App() {
       loadBootstrap();
     }
   }, [authUser]);
+
+  /** Lê o /api/auth/status de novo (e-mail confirmado, assinatura). Liberou? Carrega o painel. */
+  const atualizarAssinatura = async (): Promise<ResumoAssinatura | null> => {
+    const st = await (await fetch('/api/auth/status')).json();
+    const antes = saasInfo.assinatura;
+    setSaasInfo((v) => ({ ...v, emailConfirmado: st.emailConfirmado, assinatura: st.assinatura ?? null, plataformaAdmin: Boolean(st.plataformaAdmin) }));
+    if (st.assinatura?.liberada && antes && !antes.liberada) {
+      setLoadError('');
+      loadBootstrap();
+    }
+    return st.assinatura ?? null;
+  };
 
   const handleLogout = async () => {
     try {
@@ -1546,8 +1589,12 @@ export default function App() {
     return (
       <AuthGate
         initialized={authInitialized}
+        saas={saasInfo.saas}
+        turnstileSiteKey={saasInfo.turnstileSiteKey}
+        diasDeTeste={saasInfo.diasDeTeste}
         onAuthenticated={(u, opts) => {
           setAuthInitialized(true);
+          if (saasInfo.saas) atualizarAssinatura().catch(() => undefined);
           pedirBoasVindas(u.name || '');
           if (!opts?.firstSetup && !primeiraContaPendente(u.id) && novidadesPendentes(u.id)) fecharCortina(String(u.id));
           setAuthUser(u);
@@ -1563,6 +1610,11 @@ export default function App() {
         }}
       />
     );
+  }
+
+  // SaaS: teste acabou, pagamento atrasado ou conta suspensa. Os dados ficam guardados; só o plano abre.
+  if (saasInfo.assinatura && !saasInfo.assinatura.liberada) {
+    return <MeuPlano bloqueada assinatura={saasInfo.assinatura} email={authUser.email} voltouDoPagamento={voltouDoPagamento} onSair={handleLogout} onAtualizar={atualizarAssinatura} />;
   }
 
   if (!data) {
@@ -1634,7 +1686,7 @@ export default function App() {
   const mcpSnippet = JSON.stringify(
     {
       mcpServers: {
-        'zapflow-crm': {
+        'grownow-crm': {
           url: data.mcp.endpoint,
           headers: { Authorization: `Bearer ${data.mcp.token}` },
         },
@@ -1650,6 +1702,18 @@ export default function App() {
 
   return (
     <div className={`app-shell ${entraNaTela ? 'entra' : ''} ${menuAberto ? 'menu-aberto' : ''} ${sidebarMini ? 'sidebar-mini' : ''} ${consultaStage ? 'consulta-stage' : ''} ${agentsStage ? 'agents-stage' : ''} ${operationsStage ? 'operations-stage' : ''}`}>
+      <div className="avisos-rodape">
+        {saasInfo.assinatura?.aviso && !avisoPlanoFechado && (
+          <AvisoDoPlano assinatura={saasInfo.assinatura} onAbrir={() => setPlanoAberto(true)} onFechar={() => setAvisoPlanoFechado(true)} />
+        )}
+        {saasInfo.saas && saasInfo.emailConfirmado === false && !avisoEmailFechado && authUser && (
+          <AvisoConfirmarEmail email={authUser.email} onFechar={() => setAvisoEmailFechado(true)} />
+        )}
+      </div>
+      {painelPlataforma && <PainelPlataforma onFechar={() => setPainelPlataforma(false)} />}
+      {planoAberto && saasInfo.assinatura && (
+        <MeuPlano assinatura={saasInfo.assinatura} email={authUser.email} voltouDoPagamento={voltouDoPagamento} onFechar={() => setPlanoAberto(false)} onAtualizar={atualizarAssinatura} />
+      )}
       {telaEstreita && <button type="button" className="menu-fundo" aria-label="Fechar menu" tabIndex={-1} onClick={() => setMenuAberto(false)} />}
       <div
         className="sidebar-wrap"
@@ -1674,14 +1738,14 @@ export default function App() {
             <div className="brand-left">
               <ZapFlowLogo
                 size={42}
-                title={sidebarMini ? 'Expandir menu' : 'ZapFlow OS'}
+                title={sidebarMini ? 'Expandir menu' : 'Grownow'}
                 onClick={() => sidebarMini && setSidebarMini(false)}
               />
               {!sidebarMini && (
                 <div style={{ minWidth: 0 }}>
                   <div className="brand-sub">{data.companyProfile?.companyName || 'Operação local'}</div>
                   <div className="brand-word">
-                    ZapFlow
+                    Grownow
                   </div>
                 </div>
               )}
@@ -2233,6 +2297,16 @@ export default function App() {
             <button className="topbar-circle-btn" type="button" onClick={loadBootstrap} title="Atualizar" aria-label="Atualizar">
               <RefreshCw size={15} />
             </button>
+            {saasInfo.plataformaAdmin && (
+              <button className="topbar-circle-btn" type="button" onClick={() => setPainelPlataforma(true)} title="Painel da plataforma: contas dos clientes e planos" aria-label="Painel da plataforma">
+                <Building2 size={15} />
+              </button>
+            )}
+            {saasInfo.assinatura && (
+              <button className="topbar-circle-btn" type="button" onClick={() => setPlanoAberto(true)} title="Meu plano" aria-label="Meu plano">
+                <CreditCard size={15} />
+              </button>
+            )}
             <button className="topbar-circle-btn" type="button" onClick={handleLogout} title={`Sair (${authUser.email})`} aria-label="Sair da conta">
               <LogOut size={15} />
             </button>

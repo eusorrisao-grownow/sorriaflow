@@ -1,7 +1,7 @@
 // Cliente no loop (V2, Fase 3): aprovação de entregas, nota e NPS, status do processo.
 //
 // Aprovação:
-// - A equipe manda o entregável ao cliente (WhatsApp, com link se o ZapFlow tem endereço público).
+// - A equipe manda o entregável ao cliente (WhatsApp, com link se o Grownow tem endereço público).
 // - Enquanto espera, a etapa fica travada "esperando o cliente": o prazo da equipe não corre.
 // - APROVO: entrega validada; se tudo da etapa está aprovado, a etapa conclui sozinha (ajuste).
 // - AJUSTE: conta a rodada; acima do limite (do escopo do contrato, ou do ajuste da empresa),
@@ -200,7 +200,7 @@ export function decidirValidacao(validacaoId, { decisao, comentario = '', canal 
             descricao: `O escopo inclui ${limite} rodada(s) de ajuste e o cliente pediu a ${rodadas}ª${coment ? `: "${coment}"` : '.'} Defina valor e prazo antes de enviar.`,
             dias_extra: 2,
           },
-          { autorNome: 'ZapFlow', origem: 'sistema' },
+          { autorNome: 'Grownow', origem: 'sistema' },
           { origem: 'ajuste_excedente' }
         );
       }
@@ -242,7 +242,7 @@ export async function pedirAvaliacao({ clienteId, processoId = null, tipo, ref, 
   const c = cliente(clienteId);
   const url = urlDoLink(criarLink({ tipo: 'avaliacao', refId: id, clienteId }), req);
   await mandarAoCliente(c, `${pergunta}\nResponda com um número de *0 a 10*${url ? ` ou por aqui: ${url}` : ''}. Se quiser, conte o porquê na mesma mensagem.`, { quem: 'Avaliação', meta: { avaliacaoId: id } });
-  registrarEvento({ clienteId, entidade: { tipo: 'cliente', id: clienteId }, tipo: 'avaliacao.pedida', resumo: tipo === 'nps' ? 'NPS pedido ao cliente' : 'Nota da entrega pedida ao cliente', autor: { autorNome: 'ZapFlow', origem: 'sistema' } });
+  registrarEvento({ clienteId, entidade: { tipo: 'cliente', id: clienteId }, tipo: 'avaliacao.pedida', resumo: tipo === 'nps' ? 'NPS pedido ao cliente' : 'Nota da entrega pedida ao cliente', autor: { autorNome: 'Grownow', origem: 'sistema' } });
   return formatarAvaliacao(db.prepare('SELECT * FROM avaliacoes WHERE id = ?').get(id));
 }
 
@@ -362,7 +362,7 @@ export async function enviarStatus(processoId, { texto = '' } = {}, req = null, 
   const p = db.prepare('SELECT * FROM processos WHERE id = ?').get(String(processoId || ''));
   if (!p) throw erro(404, 'Processo não encontrado.');
   const corpo = String(texto || '').trim().slice(0, 3000) || statusParaCliente(p.id);
-  const autor = auto ? { autorNome: 'ZapFlow (status semanal)', origem: 'sistema' } : autorDaRequisicao(req);
+  const autor = auto ? { autorNome: 'Grownow (status semanal)', origem: 'sistema' } : autorDaRequisicao(req);
   const wa = await mandarAoCliente(cliente(p.cliente_id), corpo, { quem: auto ? 'Status semanal' : `Status · ${autor.autorNome || 'Equipe'}`, meta: { statusProcessoId: p.id } });
   registrarEvento({ clienteId: p.cliente_id, entidade: { tipo: 'processo', id: p.id }, tipo: 'status.enviado', resumo: `${p.numero} · status enviado ao cliente${auto ? ' (automático)' : ''}${wa?.sent ? '' : ' (WhatsApp não enviou: ficou na conversa)'}`, autor });
   return { enviado: Boolean(wa?.sent), motivo: wa?.reason || null, texto: corpo };

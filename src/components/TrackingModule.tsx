@@ -717,7 +717,7 @@ export function TrackingModule({
               </div>
             </div>
             {links.length === 0 ? (
-              <p className="cli-d-muted">Esta campanha roda sem link ZapFlow (rastreio por UTM, importação ou API).</p>
+              <p className="cli-d-muted">Esta campanha roda sem link Grownow (rastreio por UTM, importação ou API).</p>
             ) : (
               <div className="trk-flat-list">
                 {links.map((l: any) => {

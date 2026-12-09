@@ -42,7 +42,7 @@ type BubbleKind = 'hover' | 'leave' | 'rage' | 'joke' | null;
 export function ZapFlowLogo({
   size = 42,
   onClick,
-  title = 'ZapFlow OS',
+  title = 'Grownow',
   className = '',
   hero = false,
 }: {

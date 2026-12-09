@@ -1,5 +1,5 @@
 // ============================================================================
-// ZapFlow OS — Single Source of Truth de Indicadores Operacionais & Financeiros
+// Grownow — Single Source of Truth de Indicadores Operacionais & Financeiros
 // Garante consistência entre Dashboard, Sidebar, Funil, Propostas, Clientes,
 // Conversas, Agenda, Rastreamento, Catálogo e Financeiro 3.0.
 // ============================================================================

@@ -119,16 +119,16 @@ function abrirArquivo(buf) {
   try {
     texto = (buf[0] === 0x1f && buf[1] === 0x8b ? zlib.gunzipSync(buf, { maxOutputLength: 1024 * 1024 * 1024 }) : buf).toString('utf8');
   } catch {
-    throw Object.assign(new Error('Não consegui abrir: o arquivo não é um backup do ZapFlow.'), { status: 400 });
+    throw Object.assign(new Error('Não consegui abrir: o arquivo não é um backup do Grownow.'), { status: 400 });
   }
   let b;
   try {
     b = JSON.parse(texto);
   } catch {
-    throw Object.assign(new Error('Não consegui ler: o arquivo não é um backup do ZapFlow.'), { status: 400 });
+    throw Object.assign(new Error('Não consegui ler: o arquivo não é um backup do Grownow.'), { status: 400 });
   }
-  if (b?.formato !== FORMATO || typeof b.tabelas !== 'object' || !b.tabelas) throw Object.assign(new Error('Este arquivo não é um backup de unidade do ZapFlow.'), { status: 400 });
-  if (Number(b.versao) > VERSAO) throw Object.assign(new Error('Backup feito numa versão mais nova do ZapFlow: atualize antes de restaurar.'), { status: 400 });
+  if (b?.formato !== FORMATO || typeof b.tabelas !== 'object' || !b.tabelas) throw Object.assign(new Error('Este arquivo não é um backup de unidade do Grownow.'), { status: 400 });
+  if (Number(b.versao) > VERSAO) throw Object.assign(new Error('Backup feito numa versão mais nova do Grownow: atualize antes de restaurar.'), { status: 400 });
   return b;
 }
 
@@ -247,7 +247,7 @@ export function registerBackupRoutes(app, express) {
     const nomeUni = String(b.unidadeNome || 'unidade').normalize('NFD').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').slice(0, 40);
     auditar(req, 'baixar_backup', { tabelas: Object.keys(b.tabelas).length, bytes: buf.length, foraDoBackup: b.foraDoBackup.length });
     res.setHeader('Content-Type', 'application/gzip');
-    res.setHeader('Content-Disposition', `attachment; filename="zapflow-${nomeUni}-${b.criadoEm.slice(0, 10)}.zapflow-backup"`);
+    res.setHeader('Content-Disposition', `attachment; filename="grownow-${nomeUni}-${b.criadoEm.slice(0, 10)}.grownow-backup"`);
     res.setHeader('Cache-Control', 'no-store');
     res.send(buf);
   });

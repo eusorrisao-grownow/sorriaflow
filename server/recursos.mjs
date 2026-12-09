@@ -66,7 +66,7 @@ const reais = (c) => (Number(c || 0) / 100).toLocaleString('pt-BR', { style: 'cu
 const dataBr = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '');
 const centavos = (reaisValor) => Math.round(Number(reaisValor || 0) * 100);
 const fmtQtd = (q) => String(roundQty(q)).replace('.', ',');
-const SISTEMA = { autorNome: 'ZapFlow', origem: 'sistema' };
+const SISTEMA = { autorNome: 'Grownow', origem: 'sistema' };
 const COMPRA_ABERTA = ['draft', 'approved', 'sent'];
 const STATUS_COMPRA = { draft: 'Rascunho', approved: 'Aprovada', sent: 'Enviada', received: 'Recebida', canceled: 'Cancelada' };
 
@@ -188,7 +188,7 @@ export function planejarMateriais(processoId) {
       const id = uid('pmat');
       const controla = prod.track_stock && Number(prod.stock) >= 0 ? 1 : 0;
       db.prepare('INSERT INTO processo_materiais (id, processo_id, product_id, nome, quantidade, unidade, custo_unit_cents, controla_estoque, origem, criado_por, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
-        id, p.id, l.productId, l.nome || prod.name, l.quantidade, prod.unit || l.unidade, centavos(l.custoUnit), controla, 'contrato', 'ZapFlow', new Date().toISOString()
+        id, p.id, l.productId, l.nome || prod.name, l.quantidade, prod.unit || l.unidade, centavos(l.custoUnit), controla, 'contrato', 'Grownow', new Date().toISOString()
       );
       const m = db.prepare('SELECT * FROM processo_materiais WHERE id = ?').get(id);
       reservarO(m, p);
@@ -405,7 +405,7 @@ function destravar(p, po, porque) {
   const e = po.etapa_id ? db.prepare('SELECT * FROM processo_etapas WHERE id = ?').get(po.etapa_id) : null;
   const pAtual = processo(p.id);
   if (e && e.status === 'bloqueada' && e.bloqueio_tipo === 'fornecedor' && String(e.bloqueio_motivo).startsWith('Esperando a compra de') && pAtual.status !== 'pausado') {
-    acaoNaEtapa(p.id, e.id, { acao: 'desbloquear' }, { ...SISTEMA, autorNome: `ZapFlow (${porque})` });
+    acaoNaEtapa(p.id, e.id, { acao: 'desbloquear' }, { ...SISTEMA, autorNome: `Grownow (${porque})` });
   }
 }
 

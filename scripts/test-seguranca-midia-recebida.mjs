@@ -152,7 +152,7 @@ try {
   const page = await srv.raw('/');
   const csp = page.headers.get('content-security-policy') || '';
   assert.match(csp, /script-src 'self'(;|$)/, 'sem unsafe-inline em script');
-  // Fora o próprio ZapFlow, só o servidor de mapas (tiles e fontes do mapa ao vivo).
+  // Fora o próprio Grownow, só o servidor de mapas (tiles e fontes do mapa ao vivo).
   assert.match(csp, /connect-src 'self'( https:\/\/tiles\.openfreemap\.org)?(;|$)/);
   assert.match(csp, /form-action 'self'/);
   assert.equal(page.headers.get('cross-origin-opener-policy'), 'same-origin');

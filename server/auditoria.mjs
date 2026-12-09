@@ -1,4 +1,4 @@
-// Auditoria do ZapFlow Rede: quem fez o quê, quando, de onde e em qual unidade.
+// Auditoria do Grownow Rede: quem fez o quê, quando, de onde e em qual unidade.
 //
 // - Só de inclusão: gatilhos no banco recusam UPDATE e DELETE.
 // - Encadeada: cada registro guarda o hash do anterior. Se alguém mexer no
@@ -8,7 +8,7 @@
 import crypto from 'node:crypto';
 import { AsyncResource } from 'node:async_hooks';
 import { db } from './db.mjs';
-import { redeDb } from './rede.mjs';
+import { ID_CONTA_PRINCIPAL, contaDaUnidade, contaDoUsuario, redeDb } from './rede.mjs';
 import { permissaoDaRota } from './permissoes.mjs';
 
 redeDb.exec(`
@@ -43,6 +43,20 @@ redeDb.exec(`
   CREATE TRIGGER IF NOT EXISTS aud_sem_delete BEFORE DELETE ON rede_auditoria
   BEGIN SELECT RAISE(ABORT, 'A auditoria é só de inclusão: registros não podem ser apagados.'); END;
 `);
+
+// Conta do registro. Fica fora do hash (a corrente antiga continua valendo) e, como a tabela
+// não aceita UPDATE, os registros de antes das contas ficam sem conta: são da Principal.
+try {
+  redeDb.exec('ALTER TABLE rede_auditoria ADD COLUMN conta_id TEXT');
+} catch {}
+redeDb.exec('CREATE INDEX IF NOT EXISTS idx_aud_conta ON rede_auditoria(conta_id, seq)');
+
+/** Filtro SQL "registros desta conta" (os sem conta, antigos, são da Principal). */
+export function filtroDaConta(contaId) {
+  return contaId === ID_CONTA_PRINCIPAL
+    ? { sql: '(conta_id = ? OR conta_id IS NULL)', args: [contaId] }
+    : { sql: 'conta_id = ?', args: [contaId || '-'] };
+}
 
 const CAMPOS = ['em', 'tipo', 'user_id', 'user_nome', 'unidade_id', 'modulo', 'acao', 'metodo', 'caminho', 'status', 'entidade', 'entidade_id', 'antes', 'depois', 'detalhe', 'ip', 'agente'];
 
@@ -96,8 +110,9 @@ export function registrarAuditoria(dados) {
       const anterior = redeDb.prepare('SELECT hash FROM rede_auditoria ORDER BY seq DESC LIMIT 1').get()?.hash || 'inicio';
       reg.hash_anterior = anterior;
       reg.hash = calcularHash(anterior, reg);
-      const cols = [...CAMPOS, 'hash_anterior', 'hash'];
-      redeDb.prepare(`INSERT INTO rede_auditoria (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).run(...cols.map((c) => reg[c]));
+      reg.conta_id = dados.contaId ?? (reg.unidade_id ? contaDaUnidade(reg.unidade_id) : null) ?? (reg.user_id ? contaDoUsuario(reg.user_id) : null);
+      const cols = [...CAMPOS, 'hash_anterior', 'hash', 'conta_id'];
+      redeDb.prepare(`INSERT INTO rede_auditoria (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).run(...cols.map((c) => reg[c] ?? null));
       redeDb.exec('COMMIT');
     } catch (err) {
       redeDb.exec('ROLLBACK');

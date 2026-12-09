@@ -28,7 +28,7 @@ export const NICHE_PLAYBOOKS = [
       'Google Ads (busca: “advogado trabalhista [cidade]”)',
       'Meta Ads (remarketing de conteúdo jurídico)',
       'Indicação de cliente (link /r/indicacao)',
-      'SEO / site com snippet ZapFlow nos CTAs de WhatsApp',
+      'SEO / site com snippet Grownow nos CTAs de WhatsApp',
       'Parceria com contadores (UTM medium=parceiro)',
     ],
     stages: ['Novo lead', 'Triagem da causa', 'Consulta DataJud', 'Proposta de honorários', 'Contrato / Fechado'],

@@ -371,7 +371,7 @@ export function EquipeCargos({ cargos, recarregar, onToast, soDaUnidade = false 
           </div>
 
           <h4>Minha mesa (tela inicial)</h4>
-          <p className="cargo-ajuda">O que aparece primeiro para quem tem este cargo, nesta ordem. Nada marcado: o ZapFlow escolhe pelo que o cargo faz (recepção, vendas, financeiro, gestão…).</p>
+          <p className="cargo-ajuda">O que aparece primeiro para quem tem este cargo, nesta ordem. Nada marcado: o Grownow escolhe pelo que o cargo faz (recepção, vendas, financeiro, gestão…).</p>
           <div className="cargo-checks cargo-mesa">
             {BLOCOS_MESA.map((b) => {
               const lista = editando.permissoes.mesa || [];

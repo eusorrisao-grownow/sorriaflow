@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Imagem do ZapFlow OS. Base da contribuição do @Isaaccelso (PR #1).
+# Imagem do Grownow. Base da contribuição do @Isaaccelso (PR #1).
 # Dados (banco, chave local, sessão do WhatsApp, mídia) ficam no volume /app/data.
 
 FROM node:24-bookworm-slim AS build

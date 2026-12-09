@@ -1,61 +1,32 @@
-<p align="center"><a href="#bugs-e-prs"><img src="https://img.shields.io/badge/%F0%9F%90%9E%20Bugs%20e%20PRs-leia%20antes%20de%20abrir-ef4444?style=for-the-badge" alt="Bugs e PRs: leia antes de abrir"></a></p>
-
-> [!IMPORTANT]
-> **Arrumamos a casa (04/12/2026).** O histórico do repositório foi reorganizado. Se você já tinha baixado o ZapFlow e o `git pull` der erro, rode uma vez dentro da pasta:
-> ```
-> git fetch origin
-> git reset --hard origin/main
-> ```
-> Atenção: isso descarta alterações que você tenha feito no código. Depois disso o `git pull` volta a funcionar normalmente.
-
 <div align="center">
 
-<img src="docs/assets/zapflow-icon.svg" width="112" alt="ZapFlow OS" />
+<img src="docs/assets/zapflow-icon.svg" width="112" alt="Grownow" />
 
-# ZapFlow OS
+# Grownow
 
-**Seu WhatsApp virou CRM. Grátis, aberto e rodando no seu PC ou VPS.**
+**CRM para WhatsApp e operação comercial.**
 
-Atendimento, funil, Pix, agenda e agentes de IA no mesmo lugar, sem mensalidade.
+Atendimento, funil, Pix, agenda e agentes de IA no mesmo lugar.
 
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-22c55e?style=flat-square)](./LICENSE)
 [![Node 22.13+](https://img.shields.io/badge/node-22.13%2B-3b82f6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![React 19](https://img.shields.io/badge/react-19-4f46e5?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![WhatsApp](https://img.shields.io/badge/WhatsApp-QR%20%2B%20API%20oficial-25D366?style=flat-square&logo=whatsapp&logoColor=white)](#whatsapp)
-[![Open source](https://img.shields.io/badge/open%20source-0800-d8f852?style=flat-square)](#)
 
 <br />
 
 <a href="#instalação-e-execução"><img src="https://img.shields.io/badge/%E2%AC%87%20Como%20instalar-14532d?style=for-the-badge" alt="Como instalar" height="44" /></a>
-&nbsp;
-<a href="https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV"><img src="https://img.shields.io/badge/Grupo%20no%20WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Grupo do WhatsApp" height="44" /></a>
 
-<br /><br />
-
-<img src="docs/post-x/zapflow-x.png" alt="ZapFlow OS: seu WhatsApp virou CRM" width="100%" />
 
 </div>
-
-## 🚧 Pedágio
-
-O ZapFlow é grátis. O pedágio não custa nada, só faz isso aqui antes de instalar:
-
-- [ ] [Entrar no grupo do WhatsApp](https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV)
-- [ ] [Seguir o @achillessjunior no X](https://x.com/achillessjunior)
-- [ ] [Seguir o @mongarde_ no X](https://x.com/mongarde_)
-- [ ] [Seguir o @joaoedicao no X](https://x.com/joaoedicao)
-- [ ] [Cadastrar seu projeto no Mamãe Virei Dev](https://mamaevireidev.com.br)
-- [ ] [Dar uma estrela no Clara Finance](https://github.com/cesaroeduardo/clara-finance)
-- [ ] [Visitar o deidegraca.com.br](https://deidegraca.com.br)
-- [ ] ⭐ Dar uma estrela aqui no ZapFlow
 
 ## Instalação rápida
 
 **Mac ou Linux:**
 
 ```bash
-git clone https://github.com/matheusmongarde/zapflow.git
-cd zapflow
+git clone https://github.com/eusorrisao-grownow/sorriaflow.git
+cd sorriaflow
 ./instalar.sh
 npm start
 ```
@@ -63,8 +34,8 @@ npm start
 **Windows (PowerShell):**
 
 ```powershell
-git clone https://github.com/matheusmongarde/zapflow.git
-cd zapflow
+git clone https://github.com/eusorrisao-grownow/sorriaflow.git
+cd sorriaflow
 powershell -ExecutionPolicy Bypass -File instalar.ps1
 npm start
 ```
@@ -73,23 +44,11 @@ Abra <http://127.0.0.1:4180> e siga o onboarding.
 
 O instalador confere o Node.js antes de tudo: se não tiver, instala; se for antigo, atualiza. Se algo der errado, ele diz o que foi e como resolver. Prefere Docker? Veja [Docker, Dokploy e Coolify](#docker-dokploy-e-coolify).
 
-## Atualizações
-
-- **08/12/2026 · Pequenas correções.** Saíram de um teste clicando como gente de verdade. O campo da conversa agora abre em **WhatsApp real** (antes abria em "Simular cliente", e a resposta virava fala do cliente). Enter duas vezes rápido não manda a mensagem repetida. O texto escrito para um cliente não vai junto quando você abre outra conversa: cada conversa guarda o seu rascunho, como no WhatsApp. Com duas abas abertas em unidades diferentes, cada aba fica na sua. O mesmo cliente não vira dois cadastros quando o número chega com ou sem o 55, ou com ou sem o 9. Duas clientes com o mesmo nome não veem os pedidos uma da outra. E a busca acha o cliente colando o telefone formatado.
-- **08/12/2026 · A mega atualização: o ZapFlow não é mais só um CRM.** Agora ele toca a operação inteira. **Minha mesa:** cada pessoa abre o sistema no que é dela (vendedor, financeiro, atendimento, gestor). **Central** para várias empresas e unidades: placar, fila, equipe, agenda e um mapa ao vivo dos clientes. Cargos e permissões com alcance. A proposta aceita vira contrato, e o contrato vira processo com etapas, prazos e travas, tudo na ficha do cliente. Regras, campos e automações do seu jeito, sem nicho. Vários números de WhatsApp por unidade, cada um no seu processo (se um cai, os outros seguem). Sino de avisos, chat da equipe, transferência de cliente entre unidades, e aguenta 10 mil clientes. Na primeira conta, um passo a passo mostra onde clicar. E o QR Code não abre mais conexões duplicadas com cliques repetidos (achado do [@nortjota](https://github.com/nortjota), [issue #56](https://github.com/matheusmongarde/zapflow/issues/56)). ⚠️ Faça backup da pasta `data/` antes de atualizar; veja [Como atualizar](#como-atualizar).
-- **04/12/2026 · Casa arrumada e blindada. 🚀 Amanhã (05/12) sai uma MEGA atualização!** Hoje foi faxina e segurança: mensagem recebida no WhatsApp com script (foto, documento, áudio ou SVG disfarçado) é barrada, o arquivo é conferido pelos bytes e não pelo que o remetente diz, foto do cliente chega borrada até você clicar, arquivo gigante que mente o tamanho é recusado, a IA não repassa as próprias regras para quem pede, o servidor recusa o ataque *node2shell* (CVE-2026-111497, falha do Brotli no Node), e o painel ganhou CSP sem script inline. Tudo testado com as ferramentas da seção [Segurança testada](#segurança-testada).
-- **02/12/2026 · Sou eu de novo.** ⚠️ **Correção de segurança, atualize:** rotas da API escritas com maiúsculas (`/API/...`) respondiam sem login; quem tem instalação exposta na internet deve atualizar e trocar o token do MCP, as chaves `zf_` e as credenciais salvas em Conexões. A conversa agora atualiza sozinha (sem F5). O botão **Follow-up** coloca a mensagem no campo para você revisar antes de enviar, e o modelo dele fica em **Respostas automáticas** (com chave de IA, a IA reescreve a partir dele). O webhook (Evolution, Z-API, UAZAPI) ignora grupo, status e mensagem do próprio número, e o cliente não recebe mais o aviso interno "configure sua chave". O SDK de rastreamento volta a entregar eventos de sites de outra origem. Achados do [@xCONEx](https://github.com/xCONEx), do [@gabrielfpassos02-debug](https://github.com/gabrielfpassos02-debug) e do pessoal no X; as correções foram reescritas aqui, com teste. Valeu!
-- **02/12/2026 · Atendimento mais humano.** A IA espera o cliente terminar de mandar mensagens seguidas e responde a sequência inteira de uma vez. Quando você responde (pelo ZapFlow, com Pix ou direto do celular), a IA pausa naquele contato; o botão **Pausar IA / Devolver para IA** fica no topo da conversa. Respostas automáticas saem com "digitando..." e uma de cada vez por contato. Áudio (com transcrição, se configurada em Conexões → Transcrição), foto e documento recebidos entram na conversa. Conversas usáveis no celular, telas carregadas sob demanda e fontes servidas pelo próprio ZapFlow. Ideias do [@WalissonVinicius](https://github.com/WalissonVinicius).
-- **02/12/2026 · Auditoria de bugs e segurança.** Webhook do WhatsApp com token (⚠️ quem usa gateway precisa trocar a URL, veja [WhatsApp](#whatsapp)), token de integração que só vale na `/api/v1`, CORS só da própria origem, XSS na Consulta, Pix com txid único e chave normalizada, pagamento acima do saldo bloqueado, estoque certo ao mudar quantidade ou reabrir pedido, "hoje" e agenda no fuso configurado, mensagem repetida ignorada, QR que reconecta sozinho ao reiniciar, WAHA recebendo mensagens, resposta que não saiu marcada como "não enviada" e `npm test` rodando no GitHub. Os achados vieram da auditoria do [@WalissonVinicius](https://github.com/WalissonVinicius). Valeu, Walisson!
-- **02/12/2026 · Rodando no servidor.** Botões de copiar (Pix, links, redirect do Google) agora funcionam mesmo abrindo por `http://IP:4180`, o microfone explica quando falta HTTPS, o limite de login não é mais driblado com cabeçalho falso e a imagem Docker importa relatório em PDF. Veja [Num servidor (VPS), use um domínio com HTTPS](#num-servidor-vps-use-um-domínio-com-https).
-- **02/12/2026 · Docker e Dokploy.** O ZapFlow agora sobe com um comando no Docker, ou direto do GitHub no Dokploy, com os dados num volume. A ideia veio do [@Isaaccelso](https://github.com/Isaaccelso). Valeu, Isaac!
-- **02/12/2026 · Instalador.** `instalar.sh` (Mac/Linux) e `instalar.ps1` (Windows) instalam ou atualizam o Node.js sozinhos. E o `npm install` agora avisa com clareza quando o Node é antigo demais.
-
 ## Sobre
 
 CRM universal para WhatsApp e operação comercial. Reúne atendimento, vendas, catálogo, financeiro, agenda, rastreamento e inteligência operacional em uma aplicação local, extensível por APIs, provedores de IA e ferramentas MCP.
 
-> O ZapFlow foi pensado para negócios de diferentes segmentos. Produtos, serviços, categorias, etapas e fluxos podem ser ajustados à operação de cada empresa.
+> O Grownow foi pensado para negócios de diferentes segmentos. Produtos, serviços, categorias, etapas e fluxos podem ser ajustados à operação de cada empresa.
 
 ## O que o sistema reúne
 
@@ -172,8 +131,8 @@ O financeiro separa valores recebidos, faturados, em aberto e despesas pagas. O 
 Com o instalador (confere e atualiza o Node, instala as dependências e gera a interface):
 
 ```bash
-git clone https://github.com/matheusmongarde/zapflow.git
-cd zapflow
+git clone https://github.com/eusorrisao-grownow/sorriaflow.git
+cd sorriaflow
 ./instalar.sh        # no Windows: powershell -ExecutionPolicy Bypass -File instalar.ps1
 npm start
 ```
@@ -190,7 +149,7 @@ Abra <http://127.0.0.1:4180>. Se o Node for antigo, o `npm ci` para e explica co
 
 ### Como atualizar
 
-Dentro da pasta do ZapFlow, com ele parado:
+Dentro da pasta do Grownow, com ele parado:
 
 ```bash
 cp -r data data-backup   # backup antes de tudo (no Windows: Copy-Item data data-backup -Recurse)
@@ -209,17 +168,17 @@ O repositório tem um `Dockerfile` (ideia do [@Isaaccelso](https://github.com/Is
 **No seu PC, para testar:**
 
 ```bash
-docker build -t zapflow .
-docker run -d --name zapflow --restart unless-stopped -p 4180:4180 -v zapflow-data:/app/data zapflow
+docker build -t grownow .
+docker run -d --name grownow --restart unless-stopped -p 4180:4180 -v grownow-data:/app/data grownow
 ```
 
-Abra <http://127.0.0.1:4180>. Para parar e iniciar de novo: `docker stop zapflow` e `docker start zapflow`. Os dados continuam no volume `zapflow-data`.
+Abra <http://127.0.0.1:4180>. Para parar e iniciar de novo: `docker stop grownow` e `docker start grownow`. Os dados continuam no volume `grownow-data`.
 
 **Na VPS, com Dokploy:**
 
 1. **Create Service → Compose**, fonte **GitHub** (ou **Git**) com o seu repositório, branch `main`, arquivo `docker-compose.yml`.
 2. Aba **Environment**: cole o conteúdo do [`.env.example`](./.env.example) e troque o `APP_URL` pelo seu domínio.
-3. Aba **Domains**: adicione o domínio, serviço `zapflow`, porta `4180`, HTTPS ligado com Let's Encrypt.
+3. Aba **Domains**: adicione o domínio, serviço `grownow`, porta `4180`, HTTPS ligado com Let's Encrypt.
 4. **Deploy.** Aponte o DNS do domínio (registro A) para o IP da VPS, se ainda não apontou.
 
 Prefere o tipo **Application**? Também funciona: fonte GitHub, build pelo `Dockerfile`, porta `4180`, domínio com HTTPS e um volume persistente com destino **`/app/data`**.
@@ -227,11 +186,11 @@ Prefere o tipo **Application**? Também funciona: fonte GitHub, build pelo `Dock
 **Na VPS, com Coolify:**
 
 1. **New Resource → Public/Private Repository**, informe o repositório e escolha **Docker Compose** como build pack (arquivo `/docker-compose.yml`).
-2. No serviço `zapflow`, coloque o domínio com a porta do container no final: `https://crm.seudominio.com.br:4180`. O Coolify usa o `:4180` para saber para onde mandar o tráfego e gera o HTTPS sozinho.
+2. No serviço `grownow`, coloque o domínio com a porta do container no final: `https://crm.seudominio.com.br:4180`. O Coolify usa o `:4180` para saber para onde mandar o tráfego e gera o HTTPS sozinho.
 3. Em **Environment Variables**, preencha o `APP_URL` (sem o `:4180`).
 4. **Deploy.**
 
-**Atualizar:** faça o redeploy no painel. O volume `zapflow-data` continua o mesmo, então banco e sessão do WhatsApp ficam.
+**Atualizar:** faça o redeploy no painel. O volume `grownow-data` continua o mesmo, então banco e sessão do WhatsApp ficam.
 
 - **`/app/data` é obrigatório:** é ali que ficam o banco (`crm.sqlite`), a chave de criptografia, a sessão do WhatsApp, configurações, uploads e áudios. Sem o volume, tudo some a cada deploy.
 - **Crie sua conta logo depois do deploy.** Até existir a conta admin, quem abrir a URL primeiro consegue criá-la.
@@ -246,7 +205,7 @@ HOST=0.0.0.0 PORT=4180 npm start
 
 ### Num servidor (VPS), use um domínio com HTTPS
 
-Abrir o ZapFlow por `http://IP-do-servidor:4180` funciona para dar uma olhada, mas o navegador bloqueia algumas coisas fora do HTTPS:
+Abrir o Grownow por `http://IP-do-servidor:4180` funciona para dar uma olhada, mas o navegador bloqueia algumas coisas fora do HTTPS:
 
 | Recurso | Por `http://IP:4180` | Por `https://seu-dominio` |
 | --- | --- | --- |
@@ -256,7 +215,7 @@ Abrir o ZapFlow por `http://IP-do-servidor:4180` funciona para dar uma olhada, m
 | Rastreamento em sites externos | ❌ | ✅ |
 | WhatsApp por QR, CRM, IA, Pix | ✅ | ✅ |
 
-Coloque um proxy com HTTPS na frente: o do Dokploy ou Coolify, Caddy (`seu-dominio { reverse_proxy 127.0.0.1:4180 }`) ou Nginx com Let's Encrypt. O ZapFlow lê o `X-Forwarded-Proto` e o `X-Forwarded-For` do proxy quando ele está na mesma máquina ou na rede privada (Docker, Dokploy). Se o seu proxy estiver em outro endereço, informe-o em `TRUST_PROXY` (IP, faixa ou número de saltos).
+Coloque um proxy com HTTPS na frente: o do Dokploy ou Coolify, Caddy (`seu-dominio { reverse_proxy 127.0.0.1:4180 }`) ou Nginx com Let's Encrypt. O Grownow lê o `X-Forwarded-Proto` e o `X-Forwarded-For` do proxy quando ele está na mesma máquina ou na rede privada (Docker, Dokploy). Se o seu proxy estiver em outro endereço, informe-o em `TRUST_PROXY` (IP, faixa ou número de saltos).
 
 ### Desenvolvimento
 
@@ -274,19 +233,36 @@ npm run dev
 
 O endereço de desenvolvimento padrão do Vite é <http://127.0.0.1:5175>; as chamadas `/api` e `/mcp` são encaminhadas ao backend na porta `4180`.
 
+### Modo SaaS (vender como serviço)
+
+Com `SAAS=1`, uma instalação atende vários clientes, cada um na própria conta. Sem essa variável, nada muda: é a instalação própria de sempre.
+
+- **Cadastro:** o cliente cria a conta em `/cadastro`, confirma o e-mail e ganha `SAAS_DIAS_TESTE` dias de teste. Há "esqueci minha senha" e proteção anti-robô (Cloudflare Turnstile).
+- **Cobrança:** assinatura mensal no cartão pelo Mercado Pago. O webhook é `https://SEU-DOMINIO/api/billing/mercadopago`. Conta sem pagamento é bloqueada depois de `SAAS_DIAS_TOLERANCIA` dias, mas ainda consegue entrar, pagar e exportar os dados.
+- **Limites por plano:** empresas, unidades, números de WhatsApp e pessoas. Durante o teste valem os limites de `SAAS_PLANO_TESTE`.
+- **Isolamento:** cada conta só vê o que é dela. O teste `scripts/test-contas-isolamento.mjs` varre todas as rotas da API.
+- **Painel da plataforma:** é o ícone de prédio no topo, só para quem instalou. Lá ficam as contas, a receita, as ações de suporte, os planos e a saúde do servidor.
+- **Operação:**
+  - backup diário de todos os bancos, que pode ir criptografado para R2, B2 ou S3 (`BACKUP_S3_*`);
+  - os bancos de unidades paradas são fechados para economizar memória;
+  - o WhatsApp por QR de uma conta bloqueada sai do ar e volta sozinho quando ela paga.
+- **Termos e privacidade:** os textos ficam em `/termos` e `/privacidade`, com os dados de `EMPRESA_*`. Revise com um advogado antes de vender.
+
+Todas as variáveis estão comentadas no [.env.example](.env.example).
+
 ## Primeiro acesso
 
-Na primeira vez que abre, o ZapFlow mostra o onboarding, e a criação da conta já faz parte dele:
+Na primeira vez que abre, o Grownow mostra o onboarding, e a criação da conta já faz parte dele:
 
 1. **Conta admin**: nome, e-mail e senha forte. Depois disso, o cadastro público fica bloqueado.
 2. **Perfil da empresa**: o que vocês fazem, para quem, o tom de voz e as palavras proibidas. Os agentes do WhatsApp seguem essa ficha.
 3. **Conexões**: o assistente abre sozinho com WhatsApp (QR), IA (BYOK) e Pix. Dá para pular e voltar depois em **Conexões → Onboarding**.
 
-Modelos padrão por provedor: Claude `claude-sonnet-5-5`, OpenAI `gpt-5-mini`, Gemini `gemini-flash-latest`, Grok `grok-4.3`, DeepSeek `deepseek-chat`. Se uma configuração antiga tiver um modelo que o provedor já aposentou (Claude 3.x, Gemini 1.x/2.0, Grok 2/3), o ZapFlow troca sozinho pelo padrão.
+Modelos padrão por provedor: Claude `claude-sonnet-5-5`, OpenAI `gpt-5-mini`, Gemini `gemini-flash-latest`, Grok `grok-4.3`, DeepSeek `deepseek-chat`. Se uma configuração antiga tiver um modelo que o provedor já aposentou (Claude 3.x, Gemini 1.x/2.0, Grok 2/3), o Grownow troca sozinho pelo padrão.
 
 ### Esqueceu a senha?
 
-No computador ou servidor onde o ZapFlow roda, na pasta do projeto:
+No computador ou servidor onde o Grownow roda, na pasta do projeto:
 
 ```bash
 npm run redefinir-senha
@@ -296,13 +272,13 @@ Ele mostra as contas, pede a senha nova (sem mostrar na tela) e encerra as sess�
 
 ## Configuração das integrações
 
-As conexões são configuradas no próprio ZapFlow, em **Configurações → Conexões**. Chaves de IA, WhatsApp, voz e outros serviços são opcionais e dependem do recurso que se deseja usar.
+As conexões são configuradas no próprio Grownow, em **Configurações → Conexões**. Chaves de IA, WhatsApp, voz e outros serviços são opcionais e dependem do recurso que se deseja usar.
 
 Para Google Calendar e Meet:
 
 1. Ative a Google Calendar API e crie um OAuth Client do tipo Web application no Google Cloud.
 2. Cadastre o Redirect URI informado pelo painel de conexão. No acesso local padrão: `http://127.0.0.1:4180/api/integrations/google-calendar/callback`.
-3. Informe o Client ID e o Client Secret no ZapFlow e autorize a conta Google.
+3. Informe o Client ID e o Client Secret no Grownow e autorize a conta Google.
 4. Se o app OAuth estiver em modo **Testing** no Google Cloud, adicione seu e-mail em *Test users*. Nesse modo o Google expira o login a cada 7 dias; publique o app (**In production**) para a conexão não cair.
 
 O WhatsApp precisa ser pareado com a sessão local. As credenciais OAuth e de provedores externos não são fornecidas pelo projeto.
@@ -339,18 +315,18 @@ dist/                    Build de produção da interface
 
 ## Dados e segurança
 
-Ao instalar ou usar o ZapFlow você concorda com os [Termos de Uso](./TERMOS-DE-USO.md). Dentro do app eles ficam em `/termos-de-uso.html`.
+Ao instalar ou usar o Grownow você concorda com os [Termos de Uso](./TERMOS-DE-USO.md). Dentro do app eles ficam em `/termos-de-uso.html`.
 
 - O banco principal é `data/crm.sqlite`; a pasta `data/` também pode conter arquivos de mídia, auditorias e a chave local de criptografia.
 - Faça backup da pasta `data/` antes de atualizar ou migrar uma instalação que já tenha informações importantes.
 - **Não publique nem inclua `data/`, bancos SQLite, arquivos de chave, tokens, credenciais ou sessões do WhatsApp em commits, pacotes ou capturas de tela.** A chave local deve permanecer junto da instalação protegida; perdê-la pode impedir a leitura de segredos previamente cifrados.
 - Configure integrações apenas com credenciais das contas autorizadas pelo responsável pela instalação.
-- O endpoint MCP usa um token gerenciado pelo ZapFlow. Trate-o como senha e não o compartilhe publicamente.
+- O endpoint MCP usa um token gerenciado pelo Grownow. Trate-o como senha e não o compartilhe publicamente.
 - Este projeto não inclui credenciais de Google, provedores de IA, plataformas de anúncios ou contas de WhatsApp.
 
 ### Segurança testada
 
-Antes de cada atualização o ZapFlow passa por ferramentas abertas de segurança e de invasão, rodando contra uma instalação local. Última rodada: **04/12/2026**.
+Antes de cada atualização o Grownow passa por ferramentas abertas de segurança e de invasão, rodando contra uma instalação local. Última rodada: **04/12/2026**.
 
 | Ferramenta | O que testa | Resultado |
 |---|---|---|
@@ -359,19 +335,19 @@ Antes de cada atualização o ZapFlow passa por ferramentas abertas de seguranç
 | [Trivy](https://github.com/aquasecurity/trivy) | Dependências, Dockerfile e segredos | ✅ 0 vulnerabilidades, Dockerfile limpo |
 | [Semgrep](https://github.com/semgrep/semgrep) | Trechos de código perigosos (injeção, XSS, criptografia, redirecionamento) | ✅ Nada grave; avisos revisados um a um |
 | [sqlmap](https://github.com/sqlmapproject/sqlmap) | Injeção de SQL nas buscas e no login | ✅ Nenhuma injeção |
-| [Nuclei](https://github.com/projectdiscovery/nuclei) | Falhas conhecidas e configuração errada do servidor | ✅ Achou o *node2shell* (CVE-2026-111497, falha do Brotli dentro do Node): o ZapFlow agora recusa corpo em Brotli. Sobraram só itens informativos |
+| [Nuclei](https://github.com/projectdiscovery/nuclei) | Falhas conhecidas e configuração errada do servidor | ✅ Achou o *node2shell* (CVE-2026-111497, falha do Brotli dentro do Node): o Grownow agora recusa corpo em Brotli. Sobraram só itens informativos |
 | [OWASP ZAP](https://github.com/zaproxy/zaproxy) | Ataque web automático: navega pelo sistema e tenta invadir | ✅ Nenhuma falha. CSP sem script inline; ficaram 2 avisos aceitos de propósito: estilo inline (usado na impressão A4) e foto de catálogo vinda de qualquer site https |
 | Teste próprio ([`test-seguranca-midia-recebida`](scripts/test-seguranca-midia-recebida.mjs)) | Ataque **pelas mensagens do WhatsApp**: foto, documento e áudio com script, SVG, arquivo gigante mentindo o tamanho, nome de arquivo malicioso, comando escondido para a IA | ✅ Tudo barrado: o tipo do arquivo é conferido pelos bytes, o que não bate só baixa, mídia abre em caixa de areia, foto do cliente chega borrada até clicar e a IA não repassa as próprias regras |
 
 Achou uma falha? Abra uma [issue](../../issues) descrevendo o problema (sem publicar dados de ninguém) que a gente corrige.
 
-#### Vai subir o ZapFlow numa VPS? Proteja o seu CRM! 🛡️
+#### Vai subir o Grownow numa VPS? Proteja o seu CRM! 🛡️
 
 Os testes acima garantem o **código**. O **seu servidor** é com você: cada VPS tem um firewall, um domínio, um proxy e uma senha diferentes. Então, antes de colocar clientes de verdade lá dentro, faça a sua parte:
 
 1. **Mantenha o Node.js atualizado** (o Docker oficial já usa a imagem `node:24`; atualize a imagem de tempos em tempos).
 1. **Use HTTPS com domínio** (veja [Num servidor (VPS), use um domínio com HTTPS](#num-servidor-vps-use-um-domínio-com-https)) e senha forte no admin.
-2. **Feche as portas** que não precisam ficar abertas. Deixe só a 443 (e a do SSH, de preferência com chave). Se não quiser abrir porta nenhuma, o [cloudflared](https://github.com/cloudflare/cloudflared) publica o ZapFlow por um túnel.
+2. **Feche as portas** que não precisam ficar abertas. Deixe só a 443 (e a do SSH, de preferência com chave). Se não quiser abrir porta nenhuma, o [cloudflared](https://github.com/cloudflare/cloudflared) publica o Grownow por um túnel.
 3. **Rode os seus próprios testes de vulnerabilidade** contra a **sua** instalação, com as mesmas ferramentas da tabela:
 
 ```bash
@@ -387,41 +363,21 @@ zap.sh -cmd -quickurl https://seu-dominio.com.br -quickout relatorio.json
 
 > ⚠️ Rode essas ferramentas **só no seu próprio servidor**. Testar sistema de outra pessoa sem autorização é crime (Lei 12.737/2012).
 
-**Resultado de scanner do seu servidor não é bug do ZapFlow.** Cabeçalho faltando no seu proxy, porta aberta na sua VPS ou certificado vencido se resolvem na sua configuração: ajuste do seu jeito. Issue de vulnerabilidade é para falha **no código**, com o passo a passo para reproduzir numa instalação nova.
+**Resultado de scanner do seu servidor não é bug do Grownow.** Cabeçalho faltando no seu proxy, porta aberta na sua VPS ou certificado vencido se resolvem na sua configuração: ajuste do seu jeito. Issue de vulnerabilidade é para falha **no código**, com o passo a passo para reproduzir numa instalação nova.
 
 
 ## Documentação relacionada
 
 - [Termos de Uso](./TERMOS-DE-USO.md)
 
-## Projeto
+## Créditos
 
-ZapFlow OS é desenvolvido por [Matheus Mongarde](https://github.com/matheusmongarde).
+O Grownow é construído sobre o [ZapFlow OS](https://github.com/matheusmongarde/zapflow), projeto de código aberto de [Matheus Mongarde](https://github.com/matheusmongarde), distribuído sob a licença MIT (veja [LICENSE](./LICENSE)). O histórico de versões anteriores está no repositório original.
 
-### Contribuições
+Contribuições ao projeto original:
 
 - [@Isaaccelso](https://github.com/Isaaccelso): a ideia do Docker e do Dokploy.
 - [@WalissonVinicius](https://github.com/WalissonVinicius): auditoria de bugs e segurança e as ideias de atendimento humano (IA que espera o cliente, pausa com o atendente, mídia na conversa) (achados reportados).
 - [@euchicosousa](https://github.com/euchicosousa): achou o erro de `max_tokens` nos modelos novos da OpenAI, como o GPT-6 ([issue #46](https://github.com/matheusmongarde/zapflow/issues/46), 03/12/2026).
 - [@Verifiedlabs](https://github.com/Verifiedlabs): pesquisa de segurança e aviso responsável sobre o filtro de endereços internos ([issue #47](https://github.com/matheusmongarde/zapflow/issues/47), 03/12/2026).
 - [@nortjota](https://github.com/nortjota): achou as conexões duplicadas quando se clica várias vezes em "Gerar QR Code" e o QR que só aparecia com F5 no primeiro acesso ([issue #56](https://github.com/matheusmongarde/zapflow/issues/56), 08/12/2026).
-
-### Dedicatória
-
-Este projeto é dedicado ao **Achilles** ([@achillessjunior](https://x.com/achillessjunior)), que acreditou no ZapFlow e bancou a reta final para ele sair do papel. Obrigado, irmão.
-
-### Comunidade
-
-Entre no [grupo do WhatsApp](https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV) para trocar automações, tirar dúvidas e receber as novidades primeiro.
-
-## Bugs e PRs
-
-**Este projeto é de vocês.** O código está inteiro aqui, de graça. Baixe, modifique, adapte para o seu cliente, venda, monte sua empresa em cima dele e vá ganhar dinheiro. Sério, fique à vontade: foi para isso que ele foi aberto.
-
-**Não aceitamos Pull Requests.** 🙏 Não é falta de humildade: PR foge do escopo do projeto e atrapalha o desenvolvimento local. Quer algo diferente? Faça um fork e deixe do seu jeito. Os Pull Requests estão desligados neste repositório.
-
-**Achou um bug ou um problema?** Abra uma [issue](../../issues) contando o que aconteceu e como reproduzir. A gente vai ter o maior prazer do mundo em corrigir. 💚
-
-**Não colocamos empresas comerciais nos nossos projetos.** Todas as funções são grátis, 0800, para todo mundo. Integração, patrocínio ou serviço pago de terceiro não entra, nem por PR nem por issue.
-
-**Bots abrindo PR e issue automática:** economizem seus tokens. Vão ser fechados sem leitura. 😄

@@ -140,7 +140,7 @@ export function PrimeiraConta() {
           <header className="nv-topo">
             <span className="nv-marca">
               <Mascote pose="normal" tamanho={26} seguirMouse={false} />
-              <b>ZapFlow</b>
+              <b>Grownow</b>
               <span>Primeiros passos</span>
             </span>
             <button type="button" className="nv-pular" onClick={pular}>
@@ -155,7 +155,7 @@ export function PrimeiraConta() {
                   {nome ? `${nome}, como é a sua operação?` : 'Como é a sua operação?'}
                 </h1>
                 <p key="p-pergunta" className="nv-desc">
-                  Assim o ZapFlow já abre do jeito certo. Dá para mudar quando quiser.
+                  Assim o Grownow já abre do jeito certo. Dá para mudar quando quiser.
                 </p>
               </div>
               <div className="pc-cena">

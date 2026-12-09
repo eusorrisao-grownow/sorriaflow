@@ -1,6 +1,7 @@
 // Rotas dos números de WhatsApp da unidade (Conexões → WhatsApp).
 import { unidadeAtualId } from './db.mjs';
-import { ehDono } from './rede.mjs';
+import { ehDono, contaAtual } from './rede.mjs';
+import { barrarPeloLimite } from './billing/limites.mjs';
 import { permissoesNaUnidade, temAcessoTotal } from './permissoes.mjs';
 import {
   PROVEDORES,
@@ -31,6 +32,7 @@ export function registerNumerosRoutes(app) {
   });
 
   app.post('/api/whatsapp/numeros', (req, res) => {
+    if (barrarPeloLimite(res, contaAtual(), 'numeros')) return;
     const r = criarNumero(req.body || {});
     if (r.erro) return falhou(res, r);
     res.json({ ok: true, numero: formatarNumero(r.numero, { comToken: veToken(req) }) });

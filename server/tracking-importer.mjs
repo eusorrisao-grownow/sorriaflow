@@ -1,5 +1,5 @@
 /**
- * ZapFlow Rastreamento 3.0 — Importador Inteligente Universal (CSV, XLSX, PDF)
+ * Grownow Rastreamento 3.0 — Importador Inteligente Universal (CSV, XLSX, PDF)
  * Zero dependências externas: CSV auto-delimitado, XLSX via ZIP+XML nativo, PDF via extrator de texto validável.
  * Suporta prévia, validação, detecção de totais/duplicados/sobreposição, commit idempotente e desfazer (undo).
  */
@@ -386,7 +386,7 @@ export function previewReportImport({ filename = 'relatorio.csv', contentBase64 
   if (overlapping.length > 0) {
     warnings.push(`Período sobreposto a ${overlapping.length} importação(ões) anterior(es) de ${platform}.`);
     if (overlapping.some((o) => o.granularity !== granularity)) {
-      warnings.push('Mistura de relatório diário e agregado detectada: o ZapFlow prioriza métricas diárias para evitar dupla contabilização.');
+      warnings.push('Mistura de relatório diário e agregado detectada: o Grownow prioriza métricas diárias para evitar dupla contabilização.');
     }
   }
 

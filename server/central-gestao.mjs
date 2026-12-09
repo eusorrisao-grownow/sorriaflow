@@ -512,7 +512,7 @@ export async function perguntarCentral(req, { pergunta, escopo = 'unidade', empr
   const ia = await perguntarIA({
     recurso: 'central',
     sistema:
-      'Você é o analista de operação do ZapFlow. Responda em português do Brasil, curto e direto, só com o que está nos dados. ' +
+      'Você é o analista de operação do Grownow. Responda em português do Brasil, curto e direto, só com o que está nos dados. ' +
       'Sempre que citar um processo ou cliente, copie o marcador [[tipo:id]] (ou [[tipo:id@unidade]]) que vem nos dados, logo depois do nome. ' +
       'Diga a causa quando os dados mostrarem (etapa, trava, fornecedor, cliente). Não invente números. Termine com o próximo passo sugerido.',
     pergunta: `Pergunta: ${q}\n\nDados da operação:\n${contextoParaIA(c)}`,

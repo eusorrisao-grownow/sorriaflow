@@ -17,7 +17,7 @@ function estiloNoturno(): StyleSpecification {
   const z = (...pares: number[]) => ["interpolate", ["linear"], ["zoom"], ...pares] as unknown as number;
   return {
     version: 8,
-    name: "ZapFlow Sala",
+    name: "Grownow Sala",
     glyphs: GLYPHS_URL,
     sources: { openmaptiles: { type: "vector", url: SOURCE_URL } },
     layers: [

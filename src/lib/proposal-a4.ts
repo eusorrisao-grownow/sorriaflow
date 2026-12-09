@@ -3,7 +3,7 @@ import { buildA4ThemeCss, getA4Theme, type A4ThemeId } from './a4-layout-themes'
 
 /**
  * Dimensões oficiais A4 (ISO 216) e motor de folha A4 portados de secretaria-saude/src/lib/guia
- * adaptados para Propostas Comerciais no ZapFlow OS.
+ * adaptados para Propostas Comerciais no Grownow.
  */
 export const A4_LARGURA_MM = 210;
 export const A4_ALTURA_MM = 297;
@@ -98,7 +98,7 @@ export function textToProposalBodyHtml(text: string): string {
     .join('');
 }
 
-export function defaultHeaderHtml(systemName = 'ZapFlow OS'): string {
+export function defaultHeaderHtml(systemName = 'Grownow'): string {
   return `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:8px;">
     <div>
       <div style="font-size:13pt;font-weight:700;letter-spacing:-0.02em;color:#0f172a;">${escapeHtml(systemName)}</div>
@@ -111,7 +111,7 @@ export function defaultHeaderHtml(systemName = 'ZapFlow OS'): string {
   </div>`;
 }
 
-export function defaultFooterHtml(systemName = 'ZapFlow OS'): string {
+export function defaultFooterHtml(systemName = 'Grownow'): string {
   return `<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #cbd5e1;padding-top:6px;font-size:8pt;color:#64748b;">
     <span>${escapeHtml(systemName)} · Proposta Comercial</span>
     <span>Cliente: {{cliente.nome}} · Investimento: {{proposta.valor}}</span>

@@ -1,5 +1,5 @@
 /**
- * ZapFlow Financeiro 3.0 — AI Usage Metering, Precificação Versionada,
+ * Grownow Financeiro 3.0 — AI Usage Metering, Precificação Versionada,
  * Controle de Contexto/Desperdício, Rentabilidade de Agentes e Orçamentos.
  */
 import crypto from 'node:crypto';

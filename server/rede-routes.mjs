@@ -7,14 +7,19 @@ import { db, getSetting, naUnidade, setSetting, uid, unidadeAtualId } from './db
 import { permissoesNaUnidade, temEspecial } from './permissoes.mjs';
 import { pararUnidade, retomarNumerosDaUnidade } from './wa-numeros.mjs';
 import { catalogoParaUnidadeNova } from './catalogo-empresa.mjs';
+import { barrarPeloLimite } from './billing/limites.mjs';
 import {
   COOKIE_UNIDADE,
   ID_UNIDADE_PRINCIPAL,
   bancoDaUnidade,
+  contaDoUsuario,
   ehDono,
+  empresaDaConta,
   fecharBancoDaUnidade,
   obterUnidade,
+  pessoaDaConta,
   redeDb,
+  unidadeDaConta,
   unidadesPermitidas,
 } from './rede.mjs';
 
@@ -36,9 +41,14 @@ function numeroOuNulo(v) {
 }
 
 function exigirDono(req, res) {
-  if (req.authType === 'session' && ehDono(req.authUser)) return true;
+  if (req.authType === 'session' && ehDono(req.authUser) && contaDoUsuario(req.authUser)) return true;
   res.status(403).json({ error: 'Só o dono da rede pode fazer isso.', code: 'SO_DONO' });
   return false;
+}
+
+/** Conta de quem fez o pedido: o dono só mexe no que é da conta dele. */
+function contaDe(req) {
+  return contaDoUsuario(req.authUser);
 }
 
 function cookieUnidade(req, res, unidadeId) {
@@ -71,7 +81,7 @@ function formatarEmpresa(e) {
   return { id: e.id, nome: e.nome, segmento: e.segmento, cor: e.cor, icone: e.icone, status: e.status, criadoEm: e.criado_em };
 }
 
-function dadosDeEndereco(body = {}) {
+export function dadosDeEndereco(body = {}) {
   const uf = texto(body.uf, 2).toUpperCase();
   return {
     cep: texto(body.cep, 9).replace(/\D/g, '').slice(0, 8),
@@ -150,7 +160,7 @@ function aplicarConfiguracao(unidadeId, copia, nomeDaUnidade) {
   });
 }
 
-function criarUnidade({ empresaId, nome, endereco, copiarDe }) {
+export function criarUnidade({ empresaId, nome, endereco, copiarDe }) {
   const t = agora();
   const id = uid('uni');
   redeDb
@@ -173,7 +183,7 @@ function criarUnidade({ empresaId, nome, endereco, copiarDe }) {
 function arvoreDaRede(user) {
   const permitidas = new Set(unidadesPermitidas(user));
   const dono = ehDono(user);
-  const empresas = redeDb.prepare('SELECT * FROM rede_empresas ORDER BY nome').all();
+  const empresas = redeDb.prepare('SELECT * FROM rede_empresas WHERE conta_id = ? ORDER BY nome').all(contaDoUsuario(user));
   const unidades = redeDb.prepare('SELECT * FROM rede_unidades ORDER BY principal DESC, nome').all();
   return empresas
     .map((e) => ({
@@ -210,12 +220,14 @@ export function registerRedeRoutes(app) {
     if (!exigirDono(req, res)) return;
     const nome = texto(req.body?.nome);
     if (nome.length < 2) return res.status(400).json({ error: 'Dê um nome para a empresa.' });
+    // A empresa nasce com uma unidade: as duas contam no plano.
+    if (barrarPeloLimite(res, contaDe(req), 'empresas') || barrarPeloLimite(res, contaDe(req), 'unidades')) return;
     const cor = COR.test(String(req.body?.cor || '')) ? req.body.cor : '#22c55e';
     const t = agora();
     const empresaId = uid('emp');
     redeDb
-      .prepare('INSERT INTO rede_empresas (id, nome, segmento, cor, icone, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(empresaId, nome, texto(req.body?.segmento), cor, texto(req.body?.icone, 40) || 'building-2', t, t);
+      .prepare('INSERT INTO rede_empresas (id, conta_id, nome, segmento, cor, icone, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(empresaId, contaDe(req), nome, texto(req.body?.segmento), cor, texto(req.body?.icone, 40) || 'building-2', t, t);
     // Toda empresa nasce com a primeira unidade, para já poder ser aberta.
     let unidade;
     try {
@@ -234,7 +246,7 @@ export function registerRedeRoutes(app) {
 
   app.patch('/api/rede/empresas/:id', (req, res) => {
     if (!exigirDono(req, res)) return;
-    const e = redeDb.prepare('SELECT * FROM rede_empresas WHERE id = ?').get(req.params.id);
+    const e = empresaDaConta(req.params.id, contaDe(req));
     if (!e) return res.status(404).json({ error: 'Empresa não encontrada.' });
     const nome = req.body?.nome !== undefined ? texto(req.body.nome) : e.nome;
     if (nome.length < 2) return res.status(400).json({ error: 'Dê um nome para a empresa.' });
@@ -248,13 +260,14 @@ export function registerRedeRoutes(app) {
   // ─── Unidades ──────────────────────────────────────────────────────────
   app.post('/api/rede/unidades', (req, res) => {
     if (!exigirDono(req, res)) return;
-    const empresa = redeDb.prepare("SELECT * FROM rede_empresas WHERE id = ? AND status = 'ativa'").get(texto(req.body?.empresaId, 80));
-    if (!empresa) return res.status(404).json({ error: 'Empresa não encontrada.' });
+    const empresa = empresaDaConta(texto(req.body?.empresaId, 80), contaDe(req));
+    if (!empresa || empresa.status !== 'ativa') return res.status(404).json({ error: 'Empresa não encontrada.' });
     const nome = texto(req.body?.nome);
     if (nome.length < 2) return res.status(400).json({ error: 'Dê um nome para a unidade.' });
+    if (barrarPeloLimite(res, contaDe(req), 'unidades')) return;
     const copiarDe = texto(req.body?.copiarDe, 80);
     if (copiarDe) {
-      const origem = obterUnidade(copiarDe);
+      const origem = unidadeDaConta(copiarDe, contaDe(req));
       if (!origem || origem.status !== 'ativa') return res.status(404).json({ error: 'A unidade para copiar a configuração não existe.' });
     }
     const unidade = criarUnidade({ empresaId: empresa.id, nome, endereco: dadosDeEndereco(req.body || {}), copiarDe: copiarDe || null });
@@ -265,7 +278,7 @@ export function registerRedeRoutes(app) {
 
   app.patch('/api/rede/unidades/:id', (req, res) => {
     if (!exigirDono(req, res)) return;
-    const u = obterUnidade(req.params.id);
+    const u = unidadeDaConta(req.params.id, contaDe(req));
     if (!u) return res.status(404).json({ error: 'Unidade não encontrada.' });
     const nome = req.body?.nome !== undefined ? texto(req.body.nome) : u.nome;
     if (nome.length < 2) return res.status(400).json({ error: 'Dê um nome para a unidade.' });
@@ -274,7 +287,7 @@ export function registerRedeRoutes(app) {
     let gestor = u.gestor_user_id;
     if (req.body?.gestorUserId !== undefined) {
       gestor = texto(req.body.gestorUserId, 80) || null;
-      if (gestor && !redeDb.prepare('SELECT 1 FROM auth_users WHERE id = ?').get(gestor)) return res.status(404).json({ error: 'Pessoa não encontrada.' });
+      if (gestor && !pessoaDaConta(gestor, contaDe(req))) return res.status(404).json({ error: 'Pessoa não encontrada.' });
     }
     redeDb
       .prepare('UPDATE rede_unidades SET nome = ?, cep = ?, endereco = ?, cidade = ?, uf = ?, lat = ?, lng = ?, raio_km = ?, gestor_user_id = ?, atualizado_em = ? WHERE id = ?')
@@ -284,8 +297,13 @@ export function registerRedeRoutes(app) {
 
   // ─── Ajustes da unidade (R5): o gestor da unidade cuida do endereço e da meta dela ──
   const unidadeAberta = (req) => obterUnidade(req.unidadeId || req.contextoUnidade?.unidadeId || unidadeAtualId());
+  // unidadesPermitidas já é só da conta da pessoa (o dono inclusive).
   const podeAjustarUnidade = (req, u) =>
-    req.authType === 'session' && Boolean(req.authUser) && Boolean(u) && (ehDono(req.authUser) || (unidadesPermitidas(req.authUser).includes(u.id) && temEspecial(permissoesNaUnidade(req.authUser.id, u.id), 'gerenciar_equipe')));
+    req.authType === 'session' &&
+    Boolean(req.authUser) &&
+    Boolean(u) &&
+    unidadesPermitidas(req.authUser).includes(u.id) &&
+    (ehDono(req.authUser) || temEspecial(permissoesNaUnidade(req.authUser.id, u.id), 'gerenciar_equipe'));
   const ajustesDaUnidade = (req, u) => ({
     // A meta em R$ só para quem cuida da unidade (o cargo pode não ver valores).
     unidade: { ...formatarUnidade(u), metaMes: podeAjustarUnidade(req, u) ? Number(u.meta_mes) || 0 : null },
@@ -332,7 +350,7 @@ export function registerRedeRoutes(app) {
 
   app.post('/api/rede/unidades/:id/arquivar', async (req, res) => {
     if (!exigirDono(req, res)) return;
-    const u = obterUnidade(req.params.id);
+    const u = unidadeDaConta(req.params.id, contaDe(req));
     if (!u) return res.status(404).json({ error: 'Unidade não encontrada.' });
     if (u.principal) return res.status(400).json({ error: 'A unidade principal não pode ser arquivada.' });
     // Arquivar não apaga nada: o banco fica guardado e a unidade pode voltar.
@@ -345,8 +363,9 @@ export function registerRedeRoutes(app) {
 
   app.post('/api/rede/unidades/:id/reativar', (req, res) => {
     if (!exigirDono(req, res)) return;
-    const u = obterUnidade(req.params.id);
+    const u = unidadeDaConta(req.params.id, contaDe(req));
     if (!u) return res.status(404).json({ error: 'Unidade não encontrada.' });
+    if (u.status !== 'ativa' && barrarPeloLimite(res, contaDe(req), 'unidades')) return;
     redeDb.prepare("UPDATE rede_unidades SET status = 'ativa', atualizado_em = ? WHERE id = ?").run(agora(), u.id);
     if (process.env.NODE_ENV !== 'test') retomarNumerosDaUnidade(u.id);
     catalogoParaUnidadeNova(u.id);
@@ -356,9 +375,9 @@ export function registerRedeRoutes(app) {
   // Cópia do banco da unidade (SQLite), para backup ou para entregar os dados (LGPD).
   app.get('/api/rede/unidades/:id/exportar', (req, res) => {
     if (!exigirDono(req, res)) return;
-    const u = obterUnidade(req.params.id);
+    const u = unidadeDaConta(req.params.id, contaDe(req));
     if (!u) return res.status(404).json({ error: 'Unidade não encontrada.' });
-    const destino = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zapflow-unidade-')), `${u.id}.sqlite`);
+    const destino = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'grownow-unidade-')), `${u.id}.sqlite`);
     const conn = bancoDaUnidade(u.id);
     conn.exec(`VACUUM INTO '${destino.replace(/'/g, "''")}'`);
     const nomeArquivo = `zapflow-${u.nome.normalize('NFD').replace(/[^\w-]+/g, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.sqlite`;

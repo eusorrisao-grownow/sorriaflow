@@ -5,7 +5,7 @@
 //   "própria" (usa a dela).
 // - WhatsApp, MCP e Agenda (Google) nunca herdam: o número, o token e o login OAuth são da unidade.
 // - Sem modo escolhido: a unidade que já tem conexão própria continua com a dela; a que não tem
-//   herda. Assim quem já usa o ZapFlow não percebe nada, e unidade nova já nasce conectada.
+//   herda. Assim quem já usa o Grownow não percebe nada, e unidade nova já nasce conectada.
 // - A IA herda só a credencial (provedor, modelo, chave, URL). O resto do ai_config (resposta
 //   automática etc.) continua sendo da unidade.
 // - Tudo passa pelo getSetting/setSetting (db.mjs): o resto do sistema não sabe que existe herança.

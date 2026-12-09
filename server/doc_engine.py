@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ZapFlow OS — Motor Python de Documentos (Propostas, Contratos e Avisos).
+Grownow — Motor Python de Documentos (Propostas, Contratos e Avisos).
 Lê diretamente do SQLite do CRM (contatos, dossiê, mensagens, pedidos, reuniões,
 produtos, configurações e modelos) e renderiza a folha A4 preenchida + texto WhatsApp.
 Também extrai modelos .docx usando zipfile + ElementTree (stdlib puro).
@@ -245,9 +245,9 @@ def handle_generate(payload: dict) -> dict:
             conn,
             "system_config",
             {
-                "systemName": "ZapFlow OS",
+                "systemName": "Grownow",
                 "operatorName": "Equipe Comercial",
-                "operatorEmail": "operacao@zapflow.local",
+                "operatorEmail": "operacao@grownow.local",
                 "proposalValidityDays": 7,
             },
         )
@@ -333,7 +333,7 @@ def handle_generate(payload: dict) -> dict:
         "{{cliente.etapa}}": html.escape(str(contact["stage"] or "proposta")),
         "{{cliente.nicho}}": html.escape(str(contact["niche"] or "geral")),
         "{{cliente.dor}}": html.escape(str(dossier.get("pain") or dossier.get("summary") or "Atendimento sob medida conforme necessidade do cliente.")),
-        "{{cliente.resumo}}": html.escape(str(dossier.get("summary") or "Cliente acompanhado no CRM ZapFlow.")),
+        "{{cliente.resumo}}": html.escape(str(dossier.get("summary") or "Cliente acompanhado no CRM Grownow.")),
         "{{cliente.pedidos}}": html.escape(orders_summary),
         "{{cliente.reunioes}}": html.escape(meetings_summary),
         "{{produto.nome}}": html.escape(str(product["name"] if product else "Sob medida")),
@@ -343,7 +343,7 @@ def handle_generate(payload: dict) -> dict:
         "{{proposta.data}}": now.strftime("%d/%m/%Y"),
         "{{proposta.validade}}": valid_until.strftime("%d/%m/%Y"),
         "{{proposta.codigo}}": html.escape(doc_code),
-        "{{empresa.nome}}": html.escape(str(sys_cfg.get("systemName") or "ZapFlow OS")),
+        "{{empresa.nome}}": html.escape(str(sys_cfg.get("systemName") or "Grownow")),
         "{{operador.nome}}": html.escape(str(sys_cfg.get("operatorName") or "Equipe Comercial")),
         "{{operador.email}}": html.escape(str(sys_cfg.get("operatorEmail") or "")),
         "{{pix.chave}}": html.escape(str(pix_cfg.get("key") or "Consultar chave Pix no atendimento")),

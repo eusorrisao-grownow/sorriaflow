@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createAgentUpdateHandler } from '../server/agent-update.mjs';
 
-const directory = mkdtempSync(join(tmpdir(), 'zapflow-skills-'));
+const directory = mkdtempSync(join(tmpdir(), 'grownow-skills-'));
 const file = join(directory, 'test.sqlite');
 let db;
 try {

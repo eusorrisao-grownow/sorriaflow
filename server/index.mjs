@@ -5,9 +5,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db, getSetting, localDate, setSetting, uid, fecharBoot, naUnidade, comUnidade, unidadeAtualId, versaoDosContatos } from './db.mjs';
-import { escolherUnidadeMiddleware, manterUnidade, conferirAcessoAUnidade, ID_UNIDADE_PRINCIPAL, idsDasUnidadesAtivas, ehDono } from './rede.mjs';
+import { escolherUnidadeMiddleware, manterUnidade, conferirAcessoAUnidade, ID_UNIDADE_PRINCIPAL, idsDasUnidadesAtivas, ehDono, contaAtual, MODO_SAAS } from './rede.mjs';
 import { registerRedeRoutes } from './rede-routes.mjs';
 import { registerEquipeRoutes } from './equipe-routes.mjs';
+import { registerContasRoutes } from './contas.mjs';
+import { registerBillingRoutes, bloqueioDaContaMiddleware, limiteDaContaMiddleware } from './billing/rotas.mjs';
+import { registerPlataformaRoutes } from './plataforma.mjs';
+import { agendarBackupDiario } from './backup-diario.mjs';
+import { registerPaginasLegais } from './paginas-legais.mjs';
 import { exigirPermissaoMiddleware, filtrarBootstrap, filtrarMetricas } from './permissoes.mjs';
 import { alcanceMiddleware, atendeFila, consultaLiberada, filtroClienteDasMetricas, motivoContraAcaoDaConsulta, semReais, veValores } from './alcance.mjs';
 import { registerPerfilRoutes } from './perfil.mjs';
@@ -33,7 +38,9 @@ import {
 } from './ai.mjs';
 import { NICHE_PACKS, queryDataJudProcess, auditLeadWebsite, runNutriAssessment } from './packs.mjs';
 import { connectWhatsApp, disconnectWhatsApp, sendWhatsAppAudio } from './baileys.mjs';
-import { numeroDoTelefone, pastaDeMidia, retomarNumerosDaUnidade } from './wa-numeros.mjs';
+import { numeroDoTelefone, pastaDeMidia, retomarNumerosDaUnidade, temNumeros } from './wa-numeros.mjs';
+import { barrarPeloLimite } from './billing/limites.mjs';
+import { pastaDeAudio } from './pasta-de-audio.mjs';
 import { registerNumerosRoutes } from './wa-numeros-routes.mjs';
 import { registerMapaRoutes } from './mapa.mjs';
 import { registerOperacaoRoutes } from './operacao.mjs';
@@ -120,6 +127,15 @@ const TRUST_PROXY = process.env.TRUST_PROXY || 'loopback, linklocal, uniquelocal
 app.set('trust proxy', /^\d+$/.test(TRUST_PROXY) ? Number(TRUST_PROXY) : TRUST_PROXY === 'true' ? true : TRUST_PROXY);
 // Primeiro filtro: em qual unidade esta requisição roda (banco, configurações, tudo).
 app.use(escolherUnidadeMiddleware);
+// SaaS: webhook, MCP, pixel e links que chegam de fora sem ?u= não caem na unidade da plataforma.
+// (Os endereços mostrados no sistema já levam a unidade; ver comUnidade.)
+const PUBLICAS_DA_UNIDADE = /^\/(api\/whatsapp\/webhook|mcp|t\/collect|t\/sdk\.js|r\/[^/]+)$/i;
+app.use((req, res, next) => {
+  if (!MODO_SAAS || req.contextoUnidade?.origem !== 'padrao') return next();
+  const deFora = PUBLICAS_DA_UNIDADE.test(req.path) || (/^\/api\/v1\//i.test(req.path) && /^Bearer /i.test(String(req.headers.authorization || '')));
+  if (!deFora) return next();
+  res.status(404).json({ error: 'Endereço sem a unidade. Copie de novo o link mostrado no sistema (ele termina com ?u=…).', code: 'SEM_UNIDADE' });
+});
 app.use(securityHeadersMiddleware);
 app.use(strictCorsMiddleware);
 // Corpo de requisição comprimido em Brotli (Content-Encoding: br) é recusado antes de ser lido:
@@ -145,6 +161,9 @@ app.use(requireAuthMiddleware);
 app.use(verComoMiddleware);
 // Depois do login: a pessoa só fica numa unidade que ela pode abrir.
 app.use(conferirAcessoAUnidade);
+// SaaS: conta sem pagamento (teste acabou, atrasada, suspensa) recebe 402, menos plano, login e exportar.
+app.use(bloqueioDaContaMiddleware);
+app.use(limiteDaContaMiddleware);
 
 // Auditoria (registra ao terminar a resposta) e permissões do cargo.
 app.use(auditoriaMiddleware);
@@ -159,6 +178,11 @@ registerVerComoRoutes(app);
 registerPadroesRoutes(app);
 registerRedeRoutes(app);
 registerEquipeRoutes(app);
+registerContasRoutes(app);
+registerBillingRoutes(app);
+registerPlataformaRoutes(app);
+// SaaS: termos de uso e política de privacidade do serviço hospedado (/termos, /privacidade).
+if (MODO_SAAS) registerPaginasLegais(app);
 // Meu perfil (foto, nome, telefone, assinatura, avisos): cada um o seu.
 registerPerfilRoutes(app);
 registerBackupRoutes(app, express);
@@ -196,7 +220,21 @@ const mediaStaticOptions = {
     if (!INLINE_MEDIA.test(filePath)) res.setHeader('Content-Disposition', 'attachment');
   },
 };
-app.use('/api/audio', manterUnidade(express.static(AUDIO_DIR, mediaStaticOptions)));
+// Áudios gerados: cada unidade lê só a própria pasta. Fora do SaaS, a pasta antiga (data/audio,
+// de antes da separação) continua como reserva para os links antigos de outras unidades.
+const estaticosDeAudio = new Map();
+const estaticoDe = (dir) => {
+  if (!estaticosDeAudio.has(dir)) estaticosDeAudio.set(dir, express.static(dir, mediaStaticOptions));
+  return estaticosDeAudio.get(dir);
+};
+app.use(
+  '/api/audio',
+  manterUnidade((req, res, next) => {
+    const dir = pastaDeAudio(unidadeAtualId());
+    const reserva = !MODO_SAAS && dir !== AUDIO_DIR ? (err) => (err ? next(err) : estaticoDe(AUDIO_DIR)(req, res, next)) : next;
+    return estaticoDe(dir)(req, res, reserva);
+  })
+);
 // Mídia recebida e enviada: cada unidade lê só a própria pasta.
 const estaticosDeMidia = new Map();
 app.use(
@@ -216,7 +254,7 @@ registerTrackingRoutes(app, {
   getConnectedNumber: () => String(getWhatsAppStatus()?.connectedUser?.id || '').split(/[:@]/)[0],
 });
 
-// --- Conexões, API e chaves, Conta/Sistema, Travas e Onboarding (Garimpo -> ZapFlow) ---
+// --- Conexões, API e chaves, Conta/Sistema, Travas e Onboarding (Garimpo -> Grownow) ---
 registerSystemRoutes(app, {
   getWhatsAppStatus,
   getVoiceConfig,
@@ -426,7 +464,7 @@ app.get('/api/bootstrap', async (req, res) => {
     headers: mascararCabecalhos(headers_json),
   }));
   const aiCfg = getSetting('ai_config', {});
-  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'ZAPFLOW', city: 'SAO PAULO' });
+  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'GROWNOW', city: 'SAO PAULO' });
   const voiceStatus = await getVoiceStudioStatus();
   const whatsappStatus = getWhatsAppStatus();
   const googleCalendar = getGoogleCalendarStatus(origin);
@@ -518,7 +556,7 @@ app.post('/api/settings/voice', (req, res) => {
 app.post('/api/settings/pix', (req, res) => {
   const next = {
     key: String(req.body?.key || '').trim(),
-    merchantName: String(req.body?.merchantName || 'ZAPFLOW').trim(),
+    merchantName: String(req.body?.merchantName || 'GROWNOW').trim(),
     city: String(req.body?.city || 'SAO PAULO').trim(),
   };
   setSetting('pix_config', next);
@@ -527,7 +565,11 @@ app.post('/api/settings/pix', (req, res) => {
 
 // --- WhatsApp Baileys ---
 app.get('/api/whatsapp/status', (_req, res) => res.json(getWhatsAppStatus()));
-app.post('/api/whatsapp/connect', async (_req, res) => res.json(await connectWhatsApp()));
+app.post('/api/whatsapp/connect', async (_req, res) => {
+  // Sem número na unidade, o botão cria um: conta no limite do plano (SaaS).
+  if (!temNumeros() && barrarPeloLimite(res, contaAtual(), 'numeros')) return;
+  res.json(await connectWhatsApp());
+});
 app.post('/api/whatsapp/disconnect', async (req, res) => res.json(await disconnectWhatsApp(Boolean(req.body?.wipe))));
 
 registerWhatsAppWebhookRoutes(app, {
@@ -617,7 +659,7 @@ app.post('/api/settings/ai', (req, res) => {
 
 app.post('/api/settings/ai/test', async (_req, res) => {
   const r = await callBYOK({
-    system: 'Responda apenas: OK ZapFlow conectado!',
+    system: 'Responda apenas: OK Grownow conectado!',
     messages: [{ role: 'user', content: 'Teste de conexão' }],
     maxTokens: 30,
     telemetry: { module: 'settings', feature: 'connection_test' },
@@ -1086,7 +1128,7 @@ app.post('/api/custom-tools/:id/test', async (req, res) => {
   const headers = tool.headers_json
     ? JSON.parse(tool.headers_json || '{}')
     : { ...(tool.headers || {}) };
-  if (!headers['User-Agent']) headers['User-Agent'] = 'ZapFlowOS/1.0 (+https://zapflow.local)';
+  if (!headers['User-Agent']) headers['User-Agent'] = 'Grownow/1.0 (+https://grownow.local)';
   const bodyTemplate = tool.body_template || tool.bodyTemplate || '';
   const started = Date.now();
   try {
@@ -1253,7 +1295,7 @@ app.post('/api/contacts/:id/send-audio', async (req, res) => {
 app.post('/api/contacts/:id/pix', async (req, res) => {
   const contact = db.prepare('SELECT * FROM contacts WHERE id = ?').get(req.params.id);
   if (!contact) return res.status(404).json({ error: 'Contato não encontrado' });
-  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'ZAPFLOW', city: 'SAO PAULO' });
+  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'GROWNOW', city: 'SAO PAULO' });
   const key = String(req.body?.key || pixCfg.key || '').trim();
   const amount = Number(req.body?.amount ?? contact.deal_value ?? 0);
   const description = String(req.body?.description || `Cobrança ${contact.name}`).trim();
@@ -1354,7 +1396,7 @@ app.post('/api/contacts/:id/audio-upload', async (req, res) => {
   const ehAudio = buf.length > 12 && (buf.toString('ascii', 0, 4) === 'OggS' || (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) || buf.toString('ascii', 4, 8) === 'ftyp');
   if (!ehAudio) return res.status(400).json({ error: 'O arquivo não é um áudio gravado de verdade.' });
   const file = `${uid('mic')}.${ext}`;
-  const full = path.join(AUDIO_DIR, file);
+  const full = path.join(pastaDeAudio(), file);
   fs.writeFileSync(full, buf);
 
   const audioUrl = `/api/audio/${file}`;
@@ -1945,10 +1987,10 @@ app.post('/api/packs/nutri', (req, res) => res.json(runNutriAssessment(req.body 
 // Unknown API routes must never fall through to the SPA's HTML document.
 // O roteador diferencia maiúscula: /API/... também tem de dar 404 em JSON, não a página.
 const ehApi = (req) => /^\/api(\/|$)/i.test(req.path);
-app.use((req, res, next) => (ehApi(req) ? res.status(404).json({ error: 'Rota de API não encontrada. Reinicie o servidor do ZapFlow e atualize a página.' }) : next()));
+app.use((req, res, next) => (ehApi(req) ? res.status(404).json({ error: 'Rota de API não encontrada. Reinicie o servidor do Grownow e atualize a página.' }) : next()));
 app.use((error, req, res, next) => {
   if (!ehApi(req)) return next(error);
-  console.error('[ZapFlow API]', error.message);
+  console.error('[Grownow API]', error.message);
   res.status(error.status || 500).json({ error: error.status === 400 ? 'Dados inválidos na solicitação.' : 'Não foi possível salvar. Consulte o terminal do servidor.' });
 });
 if (fs.existsSync(DIST_DIR)) {
@@ -1961,16 +2003,18 @@ if (fs.existsSync(DIST_DIR)) {
 // pilha do Express com o caminho da instalação, mesmo sem NODE_ENV=production.
 app.use((error, _req, res, _next) => {
   const status = Number(error?.status || error?.statusCode) || 500;
-  if (status >= 500) console.error('[ZapFlow]', error?.message || error);
+  if (status >= 500) console.error('[Grownow]', error?.message || error);
   if (res.headersSent) return res.end();
   res.status(status >= 400 && status < 600 ? status : 500).type('text/plain').send(status < 500 ? 'Requisição inválida.' : 'Erro no servidor.');
 });
 
 const HOST = process.env.HOST || '0.0.0.0';
+// Backup diário de todos os bancos (no SaaS, ligado por padrão). Ver server/backup-diario.mjs.
+agendarBackupDiario({ dados: path.resolve(__dirname, '..', 'data'), saas: MODO_SAAS });
 fecharBoot();
 app.listen(PORT, HOST, () => {
-  console.log(`[ZapFlow OS] rodando em http://127.0.0.1:${PORT} (bind ${HOST})`);
-  console.log(`[ZapFlow OS] MCP server em http://127.0.0.1:${PORT}/mcp`);
+  console.log(`[Grownow] rodando em http://127.0.0.1:${PORT} (bind ${HOST})`);
+  console.log(`[Grownow] MCP server em http://127.0.0.1:${PORT}/mcp`);
   // Depois de reiniciar (deploy, queda de energia), o WhatsApp por QR volta sozinho.
   // O número por QR é da unidade principal: a reconexão roda dentro dela.
   // Cada número por QR de cada unidade volta no próprio processo.

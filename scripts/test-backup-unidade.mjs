@@ -37,7 +37,7 @@ try {
   const baixar = async (c) => {
     const r = await fetch(`${base}/api/backup-unidade/arquivo`, { headers: { Cookie: c.cookies(), Origin: base } });
     assert.equal(r.status, 200);
-    assert.match(r.headers.get('content-disposition') || '', /\.zapflow-backup"/);
+    assert.match(r.headers.get('content-disposition') || '', /\.grownow-backup"/);
     return Buffer.from(await r.arrayBuffer());
   };
   const arquivo = await baixar(gil);

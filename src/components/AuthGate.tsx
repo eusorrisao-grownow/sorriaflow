@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { ZapFlowLogo } from './ZapFlowLogo';
 import { Mascote } from './Mascote';
+import { EntradaSaas, type ModoEntrada } from './EntradaSaas';
 
 export interface AuthUser {
   id: string;
@@ -15,6 +16,26 @@ interface AuthGateProps {
   onAuthenticated: (user: AuthUser, opts?: { firstSetup?: boolean }) => void;
   /** Só mostra a tela (?preview=instalacao): não envia nada ao servidor. */
   preview?: boolean;
+  /** Modo SaaS (SAAS=1): mostra "Criar conta" e "Esqueci minha senha". */
+  saas?: boolean;
+  turnstileSiteKey?: string | null;
+  diasDeTeste?: number;
+}
+
+/** Lê ?cadastro, /cadastro, ?redefinir=… e ?confirmar=… uma vez e limpa a barra de endereço. */
+function lerEnderecoDeEntrada() {
+  const url = new URL(window.location.href);
+  const redefinir = url.searchParams.get('redefinir') || '';
+  const confirmar = url.searchParams.get('confirmar') || '';
+  const cadastro = url.searchParams.has('cadastro') || url.pathname.replace(/\/+$/, '') === '/cadastro';
+  return { redefinir, confirmar, cadastro };
+}
+
+function limparEndereco() {
+  const url = new URL(window.location.href);
+  ['redefinir', 'confirmar', 'cadastro'].forEach((k) => url.searchParams.delete(k));
+  if (url.pathname.replace(/\/+$/, '') === '/cadastro') url.pathname = '/';
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
 }
 
 function getPasswordStrength(pwd: string): { score: number; label: string; tone: 'weak' | 'mid' | 'strong' } {
@@ -29,7 +50,10 @@ function getPasswordStrength(pwd: string): { score: number; label: string; tone:
   return { score: 3, label: 'Forte', tone: 'strong' };
 }
 
-export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated, preview = false }) => {
+export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated, preview = false, saas = false, turnstileSiteKey = null, diasDeTeste }) => {
+  const [entrada] = useState(lerEnderecoDeEntrada);
+  const [modo, setModo] = useState<ModoEntrada>(() => (entrada.redefinir ? 'redefinir' : saas && entrada.cadastro ? 'cadastro' : 'login'));
+  const [aviso, setAviso] = useState('');
   const [step, setStep] = useState<1 | 2>(1);
   const [previewDone, setPreviewDone] = useState(false);
   const [aceitouTermos, setAceitouTermos] = useState(false);
@@ -50,6 +74,29 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (saas && entrada.cadastro && modo === 'login') setModo('cadastro');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saas]);
+
+  useEffect(() => {
+    if (entrada.redefinir || entrada.confirmar || entrada.cadastro) limparEndereco();
+    if (!entrada.confirmar) return;
+    fetch('/api/auth/confirmar-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: entrada.confirmar }) })
+      .then(async (r) => {
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) setAviso(`${j.mensagem || 'E-mail confirmado.'} Agora é só entrar.`);
+        else setError(j.error || 'Este link de confirmação não vale mais.');
+      })
+      .catch(() => setError('Não deu para confirmar o e-mail agora. Tente de novo.'));
+  }, [entrada]);
+
+  const irPara = (m: ModoEntrada, msg?: string) => {
+    setError('');
+    setAviso(msg || '');
+    setModo(m);
+  };
 
   const strength = getPasswordStrength(password);
 
@@ -131,7 +178,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
         ? 'Você fica como dono desta instalação. Depois daqui, só entra quem você convidar.'
         : 'O nome aparece no painel e nas propostas. O resto ensina a IA a falar do seu jeito, e dá para preencher depois.';
     return (
-      <div className="nv pc pc-setup is-aberta" role="main" aria-label="Instalação do ZapFlow">
+      <div className="nv pc pc-setup is-aberta" role="main" aria-label="Instalação do Grownow">
         <div className="bv-aurora" aria-hidden="true">
           <i className="bv-mancha bv-mancha-1" />
           <i className="bv-mancha bv-mancha-2" />
@@ -146,7 +193,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
           <header className="nv-topo">
             <span className="nv-marca">
               <ZapFlowLogo size={26} />
-              <b>ZapFlow</b>
+              <b>Grownow</b>
               <span>Instalação</span>
             </span>
             <span className="pc-seguro" title="Sessão HttpOnly, senha com scrypt, proteção CSRF e trava contra força bruta">
@@ -160,7 +207,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
                 <strong>Modo visualização.</strong>{' '}
                 {previewDone
                   ? 'Tudo certo: numa instalação nova, aqui a conta seria criada e os primeiros passos começariam. Nada foi salvo.'
-                  : 'É assim que a instalação aparece para quem abre o ZapFlow pela primeira vez. Nada do que você digitar aqui é salvo.'}{' '}
+                  : 'É assim que a instalação aparece para quem abre o Grownow pela primeira vez. Nada do que você digitar aqui é salvo.'}{' '}
                 <a href="/">Voltar ao painel</a>
               </div>
             )}
@@ -169,7 +216,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
               <div className="pc-setup-boneco" aria-hidden="true">
                 <Mascote key={step} pose={step === 1 ? 'acena' : 'feliz'} tamanho={92} className="entra" />
                 <span key={`f-${step}`} className="nv-fala">
-                  {step === 1 ? 'Oi! Eu sou o ZapFlow.' : 'Quase lá!'}
+                  {step === 1 ? 'Oi! Eu sou o Grownow.' : 'Quase lá!'}
                 </span>
               </div>
               <h1 key={`t-${step}`} className="nv-titulo">
@@ -341,13 +388,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
   return (
     <div className="auth-gate">
       <div className="auth-dots" aria-hidden="true" />
-      <div className={`auth-card ${!initialized && step === 2 ? 'is-wide' : ''}`}>
+      <div className={`auth-card ${(!initialized && step === 2) || modo === 'cadastro' ? 'is-wide' : ''}`}>
         <div className="auth-brand">
           <div className="auth-logo-box">
             <ZapFlowLogo size={34} />
           </div>
           <div>
-            <strong>ZapFlow OS</strong>
+            <strong>Grownow</strong>
             <span>{initialized ? 'Acesso protegido' : 'Instalação inicial segura'}</span>
           </div>
           <span className="auth-sec-pill" title="Sessão HttpOnly, hash scrypt, proteção CSRF e anti-força-bruta">
@@ -355,13 +402,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
           </span>
         </div>
 
-        {initialized ? (
+        {initialized && modo !== 'login' ? (
+          <EntradaSaas modo={modo} irPara={irPara} turnstileSiteKey={turnstileSiteKey} diasDeTeste={diasDeTeste} tokenRedefinir={entrada.redefinir} onAuthenticated={onAuthenticated} />
+        ) : initialized ? (
           <form className="auth-form" onSubmit={handleLogin}>
             <div className="auth-head">
               <h1>Entrar na operação</h1>
               <p>Use seu e-mail e senha de administrador para acessar o CRM.</p>
             </div>
 
+            {aviso && <div className="auth-ok" role="status">{aviso}</div>}
             {error && <div className="auth-error" role="alert">{error}</div>}
 
             <label className="auth-field">
@@ -402,8 +452,20 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
             </label>
 
             <button type="submit" className="btn btn-acao auth-submit" disabled={busy}>
-              <Lock size={14} /> {busy ? 'Verificando…' : 'Entrar no ZapFlow'}
+              <Lock size={14} /> {busy ? 'Verificando…' : 'Entrar no Grownow'}
             </button>
+
+            {saas && (
+              <div className="auth-links">
+                <button type="button" className="auth-link" onClick={() => irPara('esqueci')}>
+                  Esqueci minha senha
+                </button>
+                <span aria-hidden="true">·</span>
+                <button type="button" className="auth-link auth-link-forte" onClick={() => irPara('cadastro')}>
+                  Criar conta grátis
+                </button>
+              </div>
+            )}
           </form>
         ) : null}
 
