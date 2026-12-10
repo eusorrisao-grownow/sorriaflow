@@ -1,6 +1,6 @@
 // Painel da plataforma (SaaS): todas as contas de clientes, ações de suporte e os planos à venda.
 import React, { useCallback, useEffect, useState } from 'react';
-import { X, Search, RefreshCw, Ban, PlayCircle, CalendarPlus, Gift, Save, Plus } from 'lucide-react';
+import { X, Search, RefreshCw, Ban, PlayCircle, CalendarPlus, Gift, Save, Plus, Mail } from 'lucide-react';
 
 type Uso = { empresas: number; unidades: number; numeros: number; usuarios: number };
 interface Situacao { liberada: boolean; motivo: string | null; aviso: string | null; diasRestantes: number | null }
@@ -29,6 +29,7 @@ interface Detalhe {
 }
 interface Saude {
   backup: { ligado: boolean; externo: boolean; hora: number; ultimo: { dia: string; enviado: boolean } | null; erro: { mensagem: string } | null; rodando: boolean };
+  email: { configurado: boolean; remetente: string | null; problemas: string[]; ultimoOk: string | null; ultimoErro: { mensagem: string } | null };
   bancosAbertos: number;
   memoriaMb: number;
 }
@@ -339,6 +340,21 @@ export const PainelPlataforma: React.FC<{ onFechar: () => void }> = ({ onFechar 
   const [aberta, setAberta] = useState<string | null>(null);
   const [erro, setErro] = useState('');
   const [saude, setSaude] = useState<Saude | null>(null);
+  const [testeEmail, setTesteEmail] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [enviandoTeste, setEnviandoTeste] = useState(false);
+  const mandarTesteDeEmail = async () => {
+    setEnviandoTeste(true);
+    setTesteEmail(null);
+    try {
+      const r = await chamar('/api/plataforma/email-teste', 'POST');
+      setTesteEmail({ ok: true, texto: `Enviado para ${r.para}. Confira a caixa de entrada (e o spam).` });
+    } catch (e) {
+      setTesteEmail({ ok: false, texto: e instanceof Error ? e.message : 'Não foi enviado.' });
+    } finally {
+      setEnviandoTeste(false);
+      carregar();
+    }
+  };
 
   const carregar = useCallback(() => {
     const q = new URLSearchParams({ busca, filtro });
@@ -385,7 +401,7 @@ export const PainelPlataforma: React.FC<{ onFechar: () => void }> = ({ onFechar 
       </header>
       {erro && <div className="auth-error" role="alert">{erro}</div>}
       {saude && (
-        <div className={`pp-saude ${saude.backup.erro || !saude.backup.ligado || !saude.backup.externo ? 'is-alerta' : ''}`}>
+        <div className={`pp-saude ${saude.backup.erro || !saude.backup.ligado || !saude.backup.externo || !saude.email.configurado || saude.email.ultimoErro ? 'is-alerta' : ''}`}>
           <span>
             Backup diário:{' '}
             {!saude.backup.ligado
@@ -397,6 +413,24 @@ export const PainelPlataforma: React.FC<{ onFechar: () => void }> = ({ onFechar 
                   : `às ${saude.backup.hora}h (Brasília)`}
             {saude.backup.ligado && !saude.backup.externo && ' · só na VPS: configure BACKUP_S3_* para guardar fora'}
           </span>
+          <span className={saude.email.problemas.length || saude.email.ultimoErro ? 'is-alerta' : ''}>
+            E-mail:{' '}
+            {!saude.email.configurado
+              ? `desligado (${saude.email.problemas.join('; ')})`
+              : saude.email.ultimoErro
+                ? `falhou (${saude.email.ultimoErro.mensagem})`
+                : `pelo Resend, como ${saude.email.remetente}${saude.email.problemas.length ? ` · ${saude.email.problemas.join('; ')}` : ''}`}
+            {saude.email.configurado && (
+              <button type="button" className="btn btn-mini" disabled={enviandoTeste} onClick={mandarTesteDeEmail}>
+                <Mail size={13} /> {enviandoTeste ? 'Enviando…' : 'Mandar teste'}
+              </button>
+            )}
+          </span>
+          {testeEmail && (
+            <span className={testeEmail.ok ? 'pp-ok' : 'is-alerta'} role="status">
+              {testeEmail.texto}
+            </span>
+          )}
           <span>
             Memória {saude.memoriaMb} MB · {saude.bancosAbertos} banco(s) de unidade abertos
           </span>

@@ -175,7 +175,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
     const titulo = step === 1 ? 'Vamos criar sua conta' : 'Agora, a sua empresa';
     const descricao =
       step === 1
-        ? 'Você fica como dono desta instalação. Depois daqui, só entra quem você convidar.'
+        ? saas
+          ? 'Esta é a conta de administrador da plataforma. Seus clientes criam as próprias contas pelo cadastro.'
+          : 'Você fica como dono desta instalação. Depois daqui, só entra quem você convidar.'
         : 'O nome aparece no painel e nas propostas. O resto ensina a IA a falar do seu jeito, e dá para preencher depois.';
     return (
       <div className="nv pc pc-setup is-aberta" role="main" aria-label="Instalação do Grownow">
@@ -185,9 +187,6 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
           <i className="bv-mancha bv-mancha-3" />
         </div>
         <div className="bv-pontos" aria-hidden="true" />
-        <div className="pc-fundo" aria-hidden="true">
-          <img src="/primeira-conta/fundo.jpg" alt="" draggable={false} />
-        </div>
 
         <div className="nv-tudo">
           <header className="nv-topo">

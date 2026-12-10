@@ -41,6 +41,8 @@ services:
       EMPRESA_EMAIL: ${EMPRESA_EMAIL:-}
       EMPRESA_CIDADE: ${EMPRESA_CIDADE:-}
       SAAS_DIAS_RETENCAO: ${SAAS_DIAS_RETENCAO:-90}
+      SAAS_DIAS_AVISO_EXCLUSAO: ${SAAS_DIAS_AVISO_EXCLUSAO:-7}
+      SAAS_EXCLUSAO_AUTOMATICA: ${SAAS_EXCLUSAO_AUTOMATICA:-1}
       # Backup diário (no SaaS, ligado por padrão) e envio para armazenamento compatível com S3.
       BACKUP_DIARIO: ${BACKUP_DIARIO:-}
       BACKUP_HORA: ${BACKUP_HORA:-3}

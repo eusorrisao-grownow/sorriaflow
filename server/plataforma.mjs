@@ -8,6 +8,7 @@ import { planoDaConta } from './billing/eventos.mjs';
 import { usoDaConta, planoQueVale } from './billing/limites.mjs';
 import { reconciliarNumerosDasContas } from './billing/numeros.mjs';
 import { estadoDoBackup } from './backup-diario.mjs';
+import { estadoDoEmail, enviarEmail, montarEmail } from './email.mjs';
 import { prazoDaExclusao, exclusaoAutomaticaLigada } from './billing/retencao.mjs';
 import { bancosAbertos } from './rede.mjs';
 
@@ -237,7 +238,28 @@ export function registerPlataformaRoutes(app) {
     '/api/plataforma/saude',
     rota((_req, res) => {
       const mem = process.memoryUsage();
-      res.json({ backup: estadoDoBackup(), bancosAbertos: bancosAbertos(), memoriaMb: Math.round(mem.rss / 1048576), ligadoHaHoras: Math.round(process.uptime() / 360) / 10 });
+      res.json({ backup: estadoDoBackup(), email: estadoDoEmail(), bancosAbertos: bancosAbertos(), memoriaMb: Math.round(mem.rss / 1048576), ligadoHaHoras: Math.round(process.uptime() / 360) / 10 });
+    })
+  );
+
+  // Manda um e-mail de teste para o próprio administrador (confere chave, remetente e domínio).
+  app.post(
+    '/api/plataforma/email-teste',
+    rota(async (req, res) => {
+      const estado = estadoDoEmail();
+      if (!estado.configurado) throw erro(400, `O e-mail não está configurado: ${estado.problemas.join('; ')}.`);
+      const para = redeDb.prepare('SELECT email FROM auth_users WHERE id = ?').get(req.authUser.id)?.email;
+      if (!para) throw erro(400, 'Sua conta não tem e-mail.');
+      const produto = process.env.PRODUTO_NOME || 'Grownow';
+      const email = montarEmail({
+        titulo: 'O e-mail está funcionando',
+        texto: `Este é um teste do ${produto}. Se chegou, os e-mails de confirmação de cadastro, senha e avisos de cobrança também vão chegar.`,
+        botao: `Abrir o ${produto}`,
+        link: process.env.APP_URL || 'https://resend.com',
+      });
+      const r = await enviarEmail({ para, assunto: `${produto}: teste de e-mail`, ...email });
+      if (!r.enviado) throw erro(502, `Não foi enviado: ${r.detalhe || r.motivo}.`);
+      res.json({ ok: true, para });
     })
   );
 

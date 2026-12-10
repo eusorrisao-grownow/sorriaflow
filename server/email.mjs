@@ -5,13 +5,46 @@
 // desenvolver e para a instalação própria, onde quem administra lê o terminal.
 // Nos testes (NODE_ENV=test), guarda os e-mails em memória para conferir.
 
-const RESEND_URL = 'https://api.resend.com/emails';
+// RESEND_API_URL só serve para os testes apontarem para um Resend simulado.
+const RESEND_URL = process.env.RESEND_API_URL || 'https://api.resend.com/emails';
 const NOME_DO_PRODUTO = process.env.PRODUTO_NOME || 'Grownow';
 
 const caixaDeTeste = [];
 
 export function emailConfigurado() {
   return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+}
+
+// Último envio (para o painel da plataforma mostrar se o e-mail está funcionando).
+const ultimo = { ok: null, erro: null };
+
+/** Remetente no formato que o Resend aceita: "Nome <email@dominio>" ou só "email@dominio". */
+export function remetenteValido(from = process.env.EMAIL_FROM) {
+  return /^(?:[^<>]+<\s*[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+\s*>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/.test(String(from || '').trim());
+}
+
+/** Situação do e-mail, sem revelar a chave. */
+export function estadoDoEmail() {
+  const chave = String(process.env.RESEND_API_KEY || '');
+  const problemas = [];
+  if (!chave) problemas.push('falta RESEND_API_KEY');
+  else if (!chave.startsWith('re_')) problemas.push('RESEND_API_KEY não parece uma chave do Resend (começa com re_)');
+  if (!process.env.EMAIL_FROM) problemas.push('falta EMAIL_FROM');
+  else if (!remetenteValido()) problemas.push('EMAIL_FROM fora do formato "Nome <email@seudominio.com.br>"');
+  if (!process.env.APP_URL) problemas.push('falta APP_URL (os links dos e-mails saem dele)');
+  return { configurado: emailConfigurado(), remetente: process.env.EMAIL_FROM || null, problemas, ultimoOk: ultimo.ok, ultimoErro: ultimo.erro };
+}
+
+/** Explica em português os erros mais comuns do Resend. */
+function explicarErro(status, mensagem) {
+  const m = String(mensagem || '');
+  if (status === 401 || status === 403) {
+    if (/domain/i.test(m)) return `o domínio do remetente não está verificado no Resend (${m})`;
+    return `chave recusada pelo Resend: confira a RESEND_API_KEY (${m})`;
+  }
+  if (status === 422) return `o Resend não aceitou os dados do e-mail: ${m || 'confira o EMAIL_FROM'}`;
+  if (status === 429) return 'limite de envios do Resend atingido; tente de novo em instantes';
+  return m || `erro HTTP ${status}`;
 }
 
 /** Só nos testes: os e-mails "enviados", do mais antigo ao mais novo. */
@@ -42,7 +75,7 @@ ${rodape ? `<tr><td style="font-size:12px;color:#5b616e;padding-top:16px">${esca
  * dizer à pessoa, mas a resposta da API não muda (não pode revelar se o e-mail existe).
  */
 export async function enviarEmail({ para, assunto, html, texto }) {
-  if (process.env.NODE_ENV === 'test') {
+  if (process.env.NODE_ENV === 'test' && !process.env.RESEND_API_URL) {
     caixaDeTeste.push({ para, assunto, html, texto, em: new Date().toISOString() });
     return { enviado: true, teste: true };
   }
@@ -58,12 +91,23 @@ export async function enviarEmail({ para, assunto, html, texto }) {
       signal: AbortSignal.timeout(15_000),
     });
     if (!r.ok) {
-      console.error('[e-mail] o Resend recusou:', r.status, (await r.text().catch(() => '')).slice(0, 300));
-      return { enviado: false, motivo: `http_${r.status}` };
+      const corpo = await r.text().catch(() => '');
+      let mensagem = corpo.slice(0, 300);
+      try {
+        mensagem = JSON.parse(corpo).message || mensagem;
+      } catch {}
+      const detalhe = explicarErro(r.status, mensagem);
+      console.error('[e-mail] o Resend recusou:', r.status, detalhe);
+      ultimo.erro = { em: new Date().toISOString(), mensagem: detalhe };
+      return { enviado: false, motivo: `http_${r.status}`, detalhe };
     }
+    ultimo.ok = new Date().toISOString();
+    ultimo.erro = null;
     return { enviado: true };
   } catch (err) {
-    console.error('[e-mail] falhou ao enviar:', err?.message || err);
-    return { enviado: false, motivo: 'erro' };
+    const detalhe = err?.name === 'TimeoutError' ? 'o Resend não respondeu em 15 segundos' : err?.message || String(err);
+    console.error('[e-mail] falhou ao enviar:', detalhe);
+    ultimo.erro = { em: new Date().toISOString(), mensagem: detalhe };
+    return { enviado: false, motivo: 'erro', detalhe };
   }
 }

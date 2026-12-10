@@ -1,3 +1,4 @@
+import './carregar-env.mjs';
 import { comprimirMiddleware } from './comprimir.mjs';
 import express from 'express';
 import crypto from 'node:crypto';
@@ -2013,6 +2014,11 @@ const HOST = process.env.HOST || '0.0.0.0';
 // Backup diário de todos os bancos (no SaaS, ligado por padrão). Ver server/backup-diario.mjs.
 agendarBackupDiario({ dados: path.resolve(__dirname, '..', 'data'), saas: MODO_SAAS });
 agendarRetencao();
+if (MODO_SAAS && process.env.NODE_ENV !== 'test') {
+  const { estadoDoEmail } = await import('./email.mjs');
+  const { problemas } = estadoDoEmail();
+  if (problemas.length) console.warn(`[e-mail] ${problemas.join('; ')}. Sem isso, cadastro e "esqueci a senha" não mandam e-mail (só aparecem aqui no terminal).`);
+}
 fecharBoot();
 app.listen(PORT, HOST, () => {
   console.log(`[Grownow] rodando em http://127.0.0.1:${PORT} (bind ${HOST})`);

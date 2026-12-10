@@ -24102,3 +24102,9 @@ html[data-theme='dark'] .pp-selo.is-erro { color: #fca5a5; }
     transition: none;
   }
 }
+
+/* Painel da plataforma: linha do e-mail na saúde */
+.pp-saude > span { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pp-saude .btn-mini { padding: 2px 8px; font-size: 12px; min-height: 0; gap: 4px; }
+.pp-saude .is-alerta { color: #b45309; }
+.pp-saude .pp-ok { color: #15803d; }

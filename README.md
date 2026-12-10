@@ -238,6 +238,7 @@ O endereço de desenvolvimento padrão do Vite é <http://127.0.0.1:5175>; as ch
 Com `SAAS=1`, uma instalação atende vários clientes, cada um na própria conta. Sem essa variável, nada muda: é a instalação própria de sempre.
 
 - **Cadastro:** o cliente cria a conta em `/cadastro`, confirma o e-mail e ganha `SAAS_DIAS_TESTE` dias de teste. Há "esqueci minha senha" e proteção anti-robô (Cloudflare Turnstile).
+- **E-mail:** sai pelo [Resend](https://resend.com). Verifique o seu domínio lá, crie uma chave e preencha `RESEND_API_KEY` e `EMAIL_FROM`. O painel da plataforma mostra se está funcionando e tem um botão para mandar um e-mail de teste. Rodando sem Docker, o servidor lê essas variáveis do arquivo `.env`.
 - **Cobrança:** assinatura mensal no cartão pelo Mercado Pago. O webhook é `https://SEU-DOMINIO/api/billing/mercadopago`. Conta sem pagamento é bloqueada depois de `SAAS_DIAS_TOLERANCIA` dias, mas ainda consegue entrar, pagar e exportar os dados.
 - **Limites por plano:** empresas, unidades, números de WhatsApp e pessoas. Durante o teste valem os limites de `SAAS_PLANO_TESTE`.
 - **Isolamento:** cada conta só vê o que é dela. O teste `scripts/test-contas-isolamento.mjs` varre todas as rotas da API.
