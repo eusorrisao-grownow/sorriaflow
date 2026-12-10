@@ -166,7 +166,6 @@ const TITULO_REDE: Record<RedeSecao, [string, string]> = {
   cargos: ['Cargos', 'O que cada cargo pode ver e fazer. Toda pessoa da equipe tem um.'],
   auditoria: ['Auditoria', 'Tudo que a equipe fez, em ordem. Nada aqui pode ser alterado nem apagado.'],
 };
-const PedagioModule = lazyNamed(() => import('./components/PedagioModule'), 'PedagioModule');
 const ConnectionsHub = lazyNamed(() => import('./components/ConnectionsHub'), 'ConnectionsHub');
 import {
   AudioWave,
@@ -178,7 +177,7 @@ import {
   WeekPillBars,
 } from './components/BentoWidgets';
 
-type NavTab = 'mesa' | 'equipe' | 'dashboard' | 'gestao' | 'contratos' | 'inbox' | 'kanban' | 'proposals' | 'customers' | 'processos' | 'tracking' | 'cash' | 'workflow' | 'agents' | 'operations' | 'catalog' | 'meetings' | 'connections' | 'pedagio' | 'rede' | 'chat';
+type NavTab = 'mesa' | 'equipe' | 'dashboard' | 'gestao' | 'contratos' | 'inbox' | 'kanban' | 'proposals' | 'customers' | 'processos' | 'tracking' | 'cash' | 'workflow' | 'agents' | 'operations' | 'catalog' | 'meetings' | 'connections' | 'rede' | 'chat';
 type AgentsSubTab = 'consulta' | 'mapa' | 'biblioteca' | 'conectadas' | 'agentes' | 'skills';
 type ConnSubTab = 'wa' | 'voice' | 'ai' | 'mcp';
 type CashSubTab = 'visao' | 'pix' | 'custos' | 'estoque' | 'previa';
@@ -202,7 +201,6 @@ const NAV_TABS: NavTab[] = [
   'catalog',
   'meetings',
   'connections',
-  'pedagio',
   'rede',
   'chat',
 ];
@@ -264,7 +262,6 @@ const SCREEN_META: Record<NavTab, { overline: string; title: string; subtitle: s
   catalog: { overline: 'Ofertas', title: 'Catálogo', subtitle: '' },
   meetings: { overline: 'Compromissos', title: 'Agenda', subtitle: '' },
   connections: { overline: 'Sistema', title: 'Configurações', subtitle: '' },
-  pedagio: { overline: 'Comunidade', title: 'Obrigado', subtitle: '' },
   rede: { overline: 'Equipe', title: 'Equipe', subtitle: '' },
   chat: { overline: 'Equipe', title: 'Chat da equipe', subtitle: '' },
 };
@@ -765,7 +762,6 @@ export default function App() {
     workflow: ['agentes'],
     operations: ['painel'],
     connections: ['configuracoes'],
-    pedagio: ['configuracoes'],
   };
   const podeRede = eu.dono || eu.gerenciaEquipe || eu.verAuditoria || rede.dono;
   // O andar da rede aparece para quem tem mais de uma unidade (ou é o dono) ou cuida do cadastro.
@@ -821,7 +817,7 @@ export default function App() {
     ...(rede.dono && (!multiDono || naTelaDeEmpresas) ? (['empresas'] as RedeSecao[]) : []),
   ];
   const secoesRede = secoesCadastro;
-  const temRail = podeAba('operations') || (podeAba('rede') && secoesRede.length > 0) || podeAba('connections') || podeAba('pedagio') || podeNoCargo(eu, 'consulta') || podeNoCargo(eu, 'agentes');
+  const temRail = podeAba('operations') || (podeAba('rede') && secoesRede.length > 0) || podeAba('connections') || podeNoCargo(eu, 'consulta') || podeNoCargo(eu, 'agentes');
   const [filaUnidade, setFilaUnidade] = useState<string | undefined>();
   const irNaRede = (s: RedeSecao, unidade?: string) => {
     localStorage.setItem('zf-rede-secao', s);
@@ -2107,21 +2103,6 @@ export default function App() {
                 <Wrench size={16} strokeWidth={1.75} />
               </span>
               {!sidebarMini && <span className="sb-rail-label">Configurações</span>}
-            </button>
-
-            <button
-              hidden={!podeAba('pedagio')}
-              className={`sb-rail-item ${tab === 'pedagio' ? 'active' : ''}`}
-              type="button"
-              title="Obrigado"
-              onClick={() => {
-                setTab('pedagio');
-              }}
-            >
-              <span className="sb-rail-ico">
-                <Heart size={18} />
-              </span>
-              {!sidebarMini && <span className="sb-rail-label">Obrigado</span>}
             </button>
           </div>
 
@@ -4141,7 +4122,6 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'pedagio' && <PedagioModule />}
 
         {showAutoReply && <AutoReplyPanel onClose={() => setShowAutoReply(false)} onToast={showToast} />}
 
