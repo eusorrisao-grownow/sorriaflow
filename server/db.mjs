@@ -195,7 +195,8 @@ export const bancoPrincipal = principal;
  */
 export function comUnidade(url) {
   const id = unidadeAtualId();
-  if (!id || id === idPrincipal) return url;
+  // No SaaS, endereço sem ?u= é recusado (SEM_UNIDADE), inclusive o da unidade principal.
+  if (!id || (id === idPrincipal && process.env.SAAS !== '1')) return url;
   return `${url}${String(url).includes('?') ? '&' : '?'}u=${encodeURIComponent(id)}`;
 }
 

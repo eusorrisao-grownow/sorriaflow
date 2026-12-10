@@ -200,6 +200,8 @@ export function registerRedeRoutes(app) {
     res.json({
       ok: true,
       dono: ehDono(req.authUser),
+      // No SaaS os endereços públicos (pixel, webhook, MCP) levam sempre ?u=, até na unidade principal.
+      saas: process.env.SAAS === '1',
       unidadeAtual: unidade ? formatarUnidade(unidade) : null,
       empresaAtual: unidade ? formatarEmpresa(redeDb.prepare('SELECT * FROM rede_empresas WHERE id = ?').get(unidade.empresa_id)) : null,
       empresas: arvoreDaRede(req.authUser),

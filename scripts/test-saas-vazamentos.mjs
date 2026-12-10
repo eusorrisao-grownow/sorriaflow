@@ -12,7 +12,7 @@ const audio = `data:audio/ogg;base64,${Buffer.concat([Buffer.from('OggS'), Buffe
 
 // ─── 1. Com SAAS ──────────────────────────────────────────────────────────
 {
-  const { stop, novoCliente } = await startTestServer({ env: { SAAS: '1', ZAPFLOW_LIMITE_API: '5000', ZAPFLOW_LIMITE_CADASTRO: '1000', SAAS_LIMITE_API_CONTA: '40' } });
+  const { api, stop, novoCliente } = await startTestServer({ env: { SAAS: '1', ZAPFLOW_LIMITE_API: '5000', ZAPFLOW_LIMITE_CADASTRO: '1000', SAAS_LIMITE_API_CONTA: '40' } });
   try {
     const cadastrar = async (nome, empresa, email) => {
       const c = novoCliente();
@@ -56,6 +56,15 @@ const audio = `data:audio/ogg;base64,${Buffer.concat([Buffer.from('OggS'), Buffe
     const sdk = await anonimo(`/t/sdk.js?key=x&u=${A.unidade}`);
     assert.equal(sdk.status, 200);
     assert.ok(sdk.text.includes(`u=${A.unidade}`), 'o SDK manda os eventos para a unidade certa');
+
+    // A unidade principal (a da plataforma) também leva ?u= no SaaS: sem isso o servidor recusaria.
+    const rede = await api('/api/rede');
+    assert.equal(rede.json.saas, true);
+    const principal = rede.json.unidadeAtual.id;
+    const info = await api('/api/whatsapp/webhook-info');
+    assert.ok(info.json.path.includes(`u=${principal}`), `webhook da principal com a unidade: ${info.json.path}`);
+    const sdkPrincipal = await anonimo(`/t/sdk.js?key=x&u=${principal}`);
+    assert.equal(sdkPrincipal.status, 200, 'SDK da principal abre com ?u=');
 
     // O script de rastreamento do site leva a unidade nos links /r/site.
     const snippet = await A.c('/api/tracking/snippet.js');

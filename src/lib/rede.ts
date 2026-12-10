@@ -35,6 +35,7 @@ export type Empresa = {
 export type EstadoRede = {
   carregado: boolean;
   dono: boolean;
+  saas?: boolean;
   unidadeAtual: Unidade | null;
   empresaAtual: Omit<Empresa, 'unidades'> | null;
   empresas: Empresa[];
@@ -54,7 +55,7 @@ export async function carregarRede(): Promise<EstadoRede> {
   const j = await r.json();
   // Esta aba fica nesta unidade, mesmo que outra aba troque (ver lib/unidade-da-aba).
   guardarUnidadeDaAba(j.unidadeAtual?.id);
-  publicar({ carregado: true, dono: Boolean(j.dono), unidadeAtual: j.unidadeAtual, empresaAtual: j.empresaAtual, empresas: j.empresas || [] });
+  publicar({ carregado: true, dono: Boolean(j.dono), saas: Boolean(j.saas), unidadeAtual: j.unidadeAtual, empresaAtual: j.empresaAtual, empresas: j.empresas || [] });
   return estado;
 }
 
@@ -179,7 +180,8 @@ export function pediuEntrarNaOperacao(): boolean {
  */
 export function comUnidade(url: string): string {
   const u = estado.unidadeAtual;
-  if (!u || u.principal) return url;
+  // No SaaS o servidor recusa endereço público sem ?u=, até o da unidade principal.
+  if (!u || (u.principal && !estado.saas)) return url;
   return `${url}${url.includes('?') ? '&' : '?'}u=${encodeURIComponent(u.id)}`;
 }
 
