@@ -1,12 +1,12 @@
-# Instalador do ZapFlow OS (Windows).
+# Instalador do Grownow (Windows).
 # 1. Confere o Node.js: se não tiver, instala; se for antigo, atualiza (via winget).
 # 2. Instala as dependências e gera a interface.
-# Uso (PowerShell, dentro da pasta do ZapFlow):
+# Uso (PowerShell, dentro da pasta do Grownow):
 #   powershell -ExecutionPolicy Bypass -File instalar.ps1
 
 $ErrorActionPreference = 'Continue' # erros de comandos externos são conferidos pelo $LASTEXITCODE
 $Minimo = [version]'22.13.0'
-$Log = Join-Path $env:TEMP ("zapflow-instalar-{0}.log" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$Log = Join-Path $env:TEMP ("grownow-instalar-{0}.log" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
 
 function Passo($t) { Write-Host "`n> $t" -ForegroundColor White }
 function Ok($t) { Write-Host $t -ForegroundColor Green }
@@ -53,7 +53,7 @@ function InstalarNode($acao) {
 }
 
 Set-Location $PSScriptRoot
-Write-Host 'ZapFlow OS - instalador' -ForegroundColor White
+Write-Host 'Grownow - instalador' -ForegroundColor White
 
 # 1. Node.js
 Passo "Conferindo o Node.js (precisa do $Minimo ou mais novo)"
@@ -61,7 +61,7 @@ $atual = VersaoNode
 if ($atual -and $atual -ge $Minimo) {
   Ok "OK Node.js v$atual ja esta numa versao boa."
 } elseif ($atual) {
-  Aviso "Seu Node.js e o v$atual, antigo para o ZapFlow. Vou atualizar."
+  Aviso "Seu Node.js e o v$atual, antigo para o Grownow. Vou atualizar."
   InstalarNode 'atualizar'
 } else {
   Aviso 'Nao achei o Node.js. Vou instalar.'
@@ -80,5 +80,5 @@ if ($LASTEXITCODE -ne 0) { Falhou 'O build da interface falhou.' @('Rode o insta
 Ok 'OK Interface pronta.'
 
 Remove-Item $Log -ErrorAction SilentlyContinue
-Write-Host "`nOK ZapFlow instalado." -ForegroundColor Green
+Write-Host "`nOK Grownow instalado." -ForegroundColor Green
 Write-Host '  Para abrir: npm start e acesse http://127.0.0.1:4180'

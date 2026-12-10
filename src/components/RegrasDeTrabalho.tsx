@@ -21,7 +21,7 @@ type Ajuste = {
 type Resposta = { ajustes: Ajuste[]; podeEmpresa: boolean; empresaNaCentral?: boolean };
 
 const mostra = (a: Ajuste, v: number | boolean | null) => (v === null ? '—' : a.tipo === 'sim_nao' ? (v ? 'Sim' : 'Não') : `${v}${a.unidadeMedida ? ` ${a.unidadeMedida}` : ''}`);
-const ORIGEM = { padrao: 'padrão do ZapFlow', empresa: 'definido pela empresa', unidade: 'ajustado nesta unidade' };
+const ORIGEM = { padrao: 'padrão do Grownow', empresa: 'definido pela empresa', unidade: 'ajustado nesta unidade' };
 
 export function RegrasDeTrabalho({ onToast }: { onToast?: (m: string) => void }) {
   const [r, setR] = useState<Resposta | null>(null);
@@ -91,7 +91,7 @@ export function RegrasDeTrabalho({ onToast }: { onToast?: (m: string) => void })
                   <div className="rdt-texto">
                     <strong>{a.nome}</strong>
                     <small>
-                      {camada === 'unidade' ? `Vale: ${mostra(a, a.valor)} · ${ORIGEM[a.origem]}` : `Padrão do ZapFlow: ${mostra(a, a.padrao)}${a.empresa !== null ? ` · empresa: ${mostra(a, a.empresa)}` : ''}`}
+                      {camada === 'unidade' ? `Vale: ${mostra(a, a.valor)} · ${ORIGEM[a.origem]}` : `Padrão do Grownow: ${mostra(a, a.padrao)}${a.empresa !== null ? ` · empresa: ${mostra(a, a.empresa)}` : ''}`}
                     </small>
                   </div>
                   <div className="rdt-controle">

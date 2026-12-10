@@ -1,4 +1,4 @@
-// Curated skill instructions imported from Central and grounded in ZapFlow features.
+// Curated skill instructions imported from Central and grounded in Grownow features.
 import { safeFetch } from './net-guard.mjs';
 export const AGENT_SKILL_INSTRUCTIONS = {
   '03-negociacao-whatsapp': 'Conduza com empatia e perguntas curtas. Entenda a necessidade antes de recomendar ou falar de preço. No WhatsApp, escreva em blocos breves, uma pergunta por vez. Não invente condições comerciais nem force reunião.',

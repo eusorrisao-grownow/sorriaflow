@@ -7,10 +7,10 @@
 //   esperando = aberta e quem falou por último foi o cliente.
 // - Quem não vê as conversas de todos só pega da fila as conversas sem setor,
 //   as de setor sem ninguém fixo e as dos setores em que está.
-// - Online = disponível e com o ZapFlow aberto no último minuto e meio.
+// - Online = disponível e com o Grownow aberto no último minuto e meio.
 import { db, getSetting, inicioDoDiaLocal, naUnidade, setSetting, uid, unidadeAtualId } from './db.mjs';
 import { aoChegarMensagemDeCliente } from './inbound.mjs';
-import { redeDb, obterUnidade, unidadesPermitidas } from './rede.mjs';
+import { redeDb, obterUnidade, unidadesPermitidas, contaDaUnidade } from './rede.mjs';
 import { permissoesNaUnidade, pode, temEspecial } from './permissoes.mjs';
 import { listarNumeros, formatarNumero } from './wa-numeros.mjs';
 import { unidadeFormatada } from './mapa.mjs';
@@ -55,8 +55,8 @@ function ehDono(userId) {
 /** Pessoas que podem atender nesta unidade (ativas, com acesso a Conversas). */
 export function atendentesDaUnidade(unidadeId) {
   return redeDb
-    .prepare('SELECT id, name, dono FROM auth_users WHERE ativo = 1 ORDER BY name')
-    .all()
+    .prepare('SELECT id, name, dono FROM auth_users WHERE ativo = 1 AND conta_id = ? ORDER BY name')
+    .all(contaDaUnidade(unidadeId))
     .filter((u) => u.dono || pode(permissoesNaUnidade(u.id, unidadeId), 'conversas', 'ver'))
     .map((u) => ({ id: u.id, nome: u.name }));
 }

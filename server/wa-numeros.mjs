@@ -30,7 +30,7 @@ const DATA_DIR = path.resolve(__dirname, '..', 'data');
 const EM_MEMORIA = process.env.ZAPFLOW_TEST_MEMORY === '1';
 // Nos testes, sessões e mídia vão para uma pasta temporária: nunca encostam nas de verdade.
 // Nos testes: pasta temporária (ou a que o teste pedir, para conferir os arquivos servidos).
-const RAIZ = EM_MEMORIA ? process.env.ZAPFLOW_TESTE_PASTA_WA || fs.mkdtempSync(path.join(os.tmpdir(), 'zapflow-wa-')) : DATA_DIR;
+const RAIZ = EM_MEMORIA ? process.env.ZAPFLOW_TESTE_PASTA_WA || fs.mkdtempSync(path.join(os.tmpdir(), 'grownow-wa-')) : DATA_DIR;
 const SESSAO_ANTIGA = path.join(DATA_DIR, 'baileys-auth');
 const WORKER = process.env.ZAPFLOW_WA_WORKER || path.join(__dirname, 'wa-worker.mjs');
 const COR = /^#[0-9a-fA-F]{6}$/;

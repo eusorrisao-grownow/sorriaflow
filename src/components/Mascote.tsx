@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 export type PoseMascote = 'normal' | 'acena' | 'feliz' | 'aponta' | 'pensa';
 
 /**
- * O bonequinho do ZapFlow (o mesmo robô do logo, de corpo inteiro). Só nas telas de momento:
+ * O bonequinho do Grownow: um robô nas cores da marca (laranja do logo). Só nas telas de momento:
  * boas-vindas, novidades e onboarding. Flutua, pisca, segue o mouse com os olhos e muda de pose.
  * As animações são CSS (kit.css, "Mascote") e param quando as animações estão desligadas.
  */
@@ -50,14 +50,14 @@ export function Mascote({ pose = 'normal', tamanho = 120, seguirMouse = true, cl
     };
   }, [seguirMouse]);
 
-  const lima = '#d8f852';
+  const lima = '#ffd166'; // olhos, antena e raio: amarelo quente sobre o laranja
   const feliz = pose === 'feliz' || pose === 'acena';
   const olho = pose === 'pensa' ? { x: 2.5, y: -3 } : olhar;
   // Braço direito: acena, aponta ou descansa.
   const bracoDireito = (
     <g className="masc-braco masc-braco-dir">
-      <path d="M79 93 L91 106" stroke="#5b21b6" strokeWidth="9" strokeLinecap="round" />
-      <circle cx="92" cy="107.5" r="5.5" fill="#7c3aed" />
+      <path d="M79 93 L91 106" stroke="#c2340f" strokeWidth="9" strokeLinecap="round" />
+      <circle cx="92" cy="107.5" r="5.5" fill="#e04a20" />
     </g>
   );
 
@@ -73,13 +73,13 @@ export function Mascote({ pose = 'normal', tamanho = 120, seguirMouse = true, cl
     >
       <defs>
         <linearGradient id={`${id}-pele`} x1="22" y1="18" x2="98" y2="118" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3b82f6" />
-          <stop offset="55%" stopColor="#4f46e5" />
-          <stop offset="100%" stopColor="#7c3aed" />
+          <stop offset="0%" stopColor="#ff8a5c" />
+          <stop offset="55%" stopColor="#ED411A" />
+          <stop offset="100%" stopColor="#b8300f" />
         </linearGradient>
         <linearGradient id={`${id}-visor`} x1="31" y1="33" x2="89" y2="71" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#12141c" />
-          <stop offset="100%" stopColor="#232838" />
+          <stop offset="0%" stopColor="#1d0f0a" />
+          <stop offset="100%" stopColor="#33180f" />
         </linearGradient>
         <radialGradient id={`${id}-brilho`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(60 8) scale(10)">
           <stop offset="0%" stopColor={lima} stopOpacity="0.55" />
@@ -93,8 +93,8 @@ export function Mascote({ pose = 'normal', tamanho = 120, seguirMouse = true, cl
         <g className="masc-flutua">
           {/* Braço esquerdo (do bonequinho): parado ao lado do corpo, ou no queixo quando pensa */}
           <g className="masc-braco masc-braco-esq">
-            <path d="M41 93 L29 106" stroke="#4338ca" strokeWidth="9" strokeLinecap="round" />
-            <circle cx="28" cy="107.5" r="5.5" fill="#6366f1" />
+            <path d="M41 93 L29 106" stroke="#c2340f" strokeWidth="9" strokeLinecap="round" />
+            <circle cx="28" cy="107.5" r="5.5" fill="#ff7a45" />
           </g>
           {pose !== 'acena' && bracoDireito}
 
@@ -112,8 +112,8 @@ export function Mascote({ pose = 'normal', tamanho = 120, seguirMouse = true, cl
 
           {/* Cabeça */}
           <g className="masc-cabeca">
-            <rect x="15" y="44" width="9" height="18" rx="4.5" fill="#4338ca" />
-            <rect x="96" y="44" width="9" height="18" rx="4.5" fill="#5b21b6" />
+            <rect x="15" y="44" width="9" height="18" rx="4.5" fill="#c2340f" />
+            <rect x="96" y="44" width="9" height="18" rx="4.5" fill="#a92b0c" />
             <rect x="21" y="19" width="78" height="64" rx="27" fill={`url(#${id}-pele)`} />
             <ellipse cx="41" cy="31" rx="13" ry="5" fill="#fff" opacity="0.2" transform="rotate(-18 41 31)" />
             <rect x="30" y="33" width="60" height="39" rx="18" fill={`url(#${id}-visor)`} />

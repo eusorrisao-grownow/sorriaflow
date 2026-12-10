@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db, naUnidade } from './db.mjs';
-import { ehDono, idsDasUnidadesAtivas, obterUnidade, redeDb, unidadesPermitidas } from './rede.mjs';
+import { ehDono, idsDasUnidadesAtivas, obterUnidade, redeDb, unidadesPermitidas, contaDoUsuario } from './rede.mjs';
 import { permissoesNaUnidade, pode } from './permissoes.mjs';
 import { formatarNumero, listarNumeros } from './wa-numeros.mjs';
 
@@ -139,7 +139,7 @@ async function osm(params) {
   ultimaConsultaOsm = Math.max(Date.now(), ultimaConsultaOsm + 1100);
   if (espera > 0) await new Promise((r) => setTimeout(r, espera));
   const q = new URLSearchParams({ ...params, format: 'json', limit: '1' });
-  const o = await pegarJson(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'ZapFlow/1.0 (CRM local)' } });
+  const o = await pegarJson(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'Grownow/1.0 (CRM local)' } });
   const lat = Number(o?.[0]?.lat);
   const lng = Number(o?.[0]?.lon);
   return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
@@ -412,7 +412,7 @@ export function registerMapaRoutes(app) {
     let exato = Number.isFinite(lat) && Number.isFinite(lng) && Boolean(lat || lng);
     if (!exato && rua) {
       const q = new URLSearchParams({ street: rua, city: String(nomeCidade), state: uf, country: 'Brasil', format: 'json', limit: '1' });
-      const o = await pegarJson(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'ZapFlow/1.0 (CRM local)' } });
+      const o = await pegarJson(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'Grownow/1.0 (CRM local)' } });
       const la = Number(o?.[0]?.lat);
       const ln = Number(o?.[0]?.lon);
       // Só aceita se cair perto da cidade (evita rua homônima em outro lugar).
@@ -531,7 +531,7 @@ export function registerMapaRoutes(app) {
     const total = (k) => unidades.reduce((s, u) => s + Number(u[k] || 0), 0);
     res.json({
       ok: true,
-      empresas: redeDb.prepare("SELECT COUNT(*) n FROM rede_empresas WHERE status = 'ativa'").get().n,
+      empresas: redeDb.prepare("SELECT COUNT(*) n FROM rede_empresas WHERE status = 'ativa' AND conta_id = ?").get(contaDoUsuario(req.authUser)).n,
       unidades,
       porEstado,
       pontos,

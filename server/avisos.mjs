@@ -7,7 +7,7 @@
 // - O que liga e desliga e quantos dias de trava contam são ajustes (empresa/unidade).
 // - A verificação roda ao abrir o sino (no máximo a cada minuto por unidade) e numa rodada a cada 30 minutos.
 import { db, uid, localDate, unidadeAtualId, naUnidade, aoAbrirUnidade } from './db.mjs';
-import { ehDono, idsDasUnidadesAtivas, redeDb } from './rede.mjs';
+import { ehDono, idsDasUnidadesAtivas, redeDb, contaDaUnidade } from './rede.mjs';
 import { permissoesNaUnidade, temEspecial } from './permissoes.mjs';
 import { lerAjuste } from './ajustes.mjs';
 import { listarProcessos } from './processos.mjs';
@@ -105,8 +105,9 @@ export async function avisarPorWhatsApp({ id, titulo, texto, responsavelId, unid
   })();
   let n = 0;
   for (const p of prefs) {
-    const u = redeDb.prepare('SELECT id, ativo, dono FROM auth_users WHERE id = ?').get(p.user_id);
-    if (!u || !u.ativo) continue;
+    const u = redeDb.prepare('SELECT id, ativo, dono, conta_id FROM auth_users WHERE id = ?').get(p.user_id);
+    // Aviso de uma unidade só vai para gente da conta dela (o dono de outra conta, nunca).
+    if (!u || !u.ativo || u.conta_id !== contaDaUnidade(unidade)) continue;
     const verTodos = u.dono || temEspecial(permissoesNaUnidade(u.id, unidade), 'receber_avisos');
     if (!(p.user_id === responsavelId || (p.todos && verTodos))) continue;
     const registrar = (status, motivo = '') => db.prepare('INSERT OR IGNORE INTO avisos_whats (id, aviso_id, user_id, status, motivo, criado_em) VALUES (?, ?, ?, ?, ?, ?)').run(uid('avw'), id, p.user_id, status, String(motivo).slice(0, 200), new Date().toISOString());
@@ -119,7 +120,7 @@ export async function avisarPorWhatsApp({ id, titulo, texto, responsavelId, unid
       registrar('limite', `passou de ${limite} por hora`);
       continue;
     }
-    const r = await enviar(p.telefone, `*ZapFlow · ${titulo}*\n${texto}`).catch((e) => ({ sent: false, reason: e.message }));
+    const r = await enviar(p.telefone, `*Grownow · ${titulo}*\n${texto}`).catch((e) => ({ sent: false, reason: e.message }));
     registrar(r?.sent ? 'enviado' : 'falhou', r?.sent ? '' : r?.reason || 'não enviou');
     if (r?.sent) n += 1;
   }
@@ -277,7 +278,7 @@ export function registerAvisosRoutes(app) {
     if (req.authType !== 'session' || !req.authUser?.id) return res.status(403).json({ error: 'Só para quem está logado.' });
     const p = minhaPreferencia(req.authUser.id);
     if (!p.telefone) return res.status(400).json({ error: 'Cadastre o telefone primeiro.' });
-    const r = await enviar(p.telefone, '*ZapFlow*\nTeste: os avisos vão chegar aqui.').catch((e) => ({ sent: false, reason: e.message }));
+    const r = await enviar(p.telefone, '*Grownow*\nTeste: os avisos vão chegar aqui.').catch((e) => ({ sent: false, reason: e.message }));
     res.status(r?.sent ? 200 : 502).json(r?.sent ? { ok: true } : { error: `Não enviou: ${r?.reason || 'o WhatsApp da unidade está conectado?'}` });
   });
   app.post('/api/avisos/lidos', (req, res) => {

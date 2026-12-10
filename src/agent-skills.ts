@@ -8,7 +8,7 @@ export type AgentSkill = {
   sourceUrl?: string;
 };
 
-// Curated from the Central's skills for workflows the ZapFlow CRM can support today.
+// Curated from the Central's skills for workflows the Grownow CRM can support today.
 export const AGENT_SKILLS: AgentSkill[] = [
   { id: '03-negociacao-whatsapp', name: 'Negociação consultiva', category: 'WhatsApp', description: 'Conduz conversas após o primeiro contato, do diagnóstico ao fechamento.', instructions: 'Conduza a conversa com empatia e perguntas curtas. Entenda a necessidade antes de recomendar ou falar de preço. No WhatsApp, escreva em blocos breves, faça uma pergunta por vez e nunca invente condições comerciais. Respeite o ritmo do cliente e não force reunião quando a conversa já puder avançar por mensagem.', recommendedFor: ['closer', 'sdr'] },
   { id: '04-quebra-de-objecoes', name: 'Tratamento de objeções', category: 'WhatsApp', description: 'Distingue dúvida, receio e recusa definitiva para responder com cuidado.', instructions: 'Antes de responder, identifique se é uma dúvida real, receio de risco ou recusa definitiva. Valide a preocupação e faça no máximo uma pergunta clara. Não dê desconto automaticamente. Se o cliente disser que não tem interesse, pedir para parar ou sair da lista, encerre com respeito e não insista.', recommendedFor: ['closer', 'sdr'] },

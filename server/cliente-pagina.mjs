@@ -118,7 +118,7 @@ export function registerClientePaginaRoutes(app) {
     if (!html) return naoAchou(res);
     // Já decidido mostra o resultado; ainda aberto e vencido mostra "expirou".
     if (link.expirado && !link.usado) return expirou(res);
-    res.type('html').send(pagina('ZapFlow', html, nomeDaEmpresa(link.unidadeId)));
+    res.type('html').send(pagina('Grownow', html, nomeDaEmpresa(link.unidadeId)));
   });
 
   app.post('/c/:token', limitar, express.urlencoded({ extended: false, limit: '20kb' }), (req, res) => {
@@ -134,6 +134,6 @@ export function registerClientePaginaRoutes(app) {
       msg = e.statusCode === 409 ? '✓ Esta resposta já tinha sido registrada.' : e.message || 'Não deu para registrar. Tente de novo.';
     }
     const html = naUnidade(link.unidadeId, () => conteudo(link, req.params.token, msg));
-    res.type('html').send(pagina('ZapFlow', html || '<p>Obrigado!</p>', nomeDaEmpresa(link.unidadeId)));
+    res.type('html').send(pagina('Grownow', html || '<p>Obrigado!</p>', nomeDaEmpresa(link.unidadeId)));
   });
 }

@@ -11,7 +11,7 @@
 //   real do processo (recursos.mjs) e na carga da equipe (Central de gestão).
 // - Passou do limite de extras na semana: aviso para quem recebe os avisos da unidade.
 import { db, uid, localDate, naUnidade, unidadeAtualId, aoAbrirUnidade } from './db.mjs';
-import { redeDb, ehDono, idsDasUnidadesAtivas, unidadesPermitidas } from './rede.mjs';
+import { redeDb, ehDono, idsDasUnidadesAtivas, unidadesPermitidas, contaDaUnidade, contaDoUsuario, idsDasUnidadesDaConta } from './rede.mjs';
 import { permissoesNaUnidade, pode, temEspecial } from './permissoes.mjs';
 import { lerAjuste } from './ajustes.mjs';
 import { criarAviso } from './avisos.mjs';
@@ -101,7 +101,7 @@ export function esperadoNoDia(userId, iso) {
 }
 
 export function salvarJornada(userId, { jornada, custo_hora_cents } = {}, autor = {}) {
-  if (!redeDb.prepare('SELECT 1 FROM auth_users WHERE id = ?').get(userId)) throw erro(404, 'Pessoa não encontrada.');
+  if (!redeDb.prepare('SELECT 1 FROM auth_users WHERE id = ? AND conta_id = ?').get(userId, contaDaUnidade(unidadeAtualId()))) throw erro(404, 'Pessoa não encontrada.');
   const atual = jornadaDe(userId);
   let j = atual.propria;
   if (jornada !== undefined) {
@@ -129,7 +129,7 @@ export function salvarJornada(userId, { jornada, custo_hora_cents } = {}, autor 
 // ── o motor: extras do dia, somando as unidades ──────────────────────────
 export function recalcularDia(userId, data) {
   const lancs = [];
-  for (const u of idsDasUnidadesAtivas()) {
+  for (const u of idsDasUnidadesDaConta(contaDoUsuario(userId))) {
     try {
       naUnidade(u, () => {
         for (const r of db.prepare("SELECT id, minutos, inicio, criado_em FROM apontamentos WHERE pessoa_id = ? AND data = ? AND status = 'ok'").all(userId, data)) lancs.push({ ...r, unidade: u });
@@ -166,7 +166,7 @@ function conferirLimiteDaSemana(userId, nome, data) {
   const ini = inicioDaSemana(data);
   const fim = somarCorridos(ini, 6);
   let extra = 0;
-  for (const u of idsDasUnidadesAtivas()) {
+  for (const u of idsDasUnidadesDaConta(contaDoUsuario(userId))) {
     try {
       extra += naUnidade(u, () => db.prepare("SELECT COALESCE(SUM(extra_minutos), 0) v FROM apontamentos WHERE pessoa_id = ? AND data BETWEEN ? AND ? AND status = 'ok'").get(userId, ini, fim).v);
     } catch {}
@@ -195,8 +195,9 @@ const minutosDe = (h) => {
 
 /** A pessoa trabalha nesta unidade? (Horas de quem é de outra empresa não se lançam daqui.) */
 function daUnidade(userId) {
-  const p = redeDb.prepare('SELECT id, dono, ativo, role FROM auth_users WHERE id = ?').get(String(userId || ''));
-  if (!p) return false;
+  const p = redeDb.prepare('SELECT id, dono, ativo, role, conta_id FROM auth_users WHERE id = ?').get(String(userId || ''));
+  // Pessoa de outra conta não trabalha aqui, nem sendo dona da conta dela.
+  if (!p || p.conta_id !== contaDaUnidade(unidadeAtualId())) return false;
   if (p.dono) return true;
   return unidadesPermitidas(p).includes(unidadeAtualId());
 }
@@ -215,7 +216,7 @@ export function lancarHoras(userId, { data, minutos, inicio = null, fim = null, 
   } else if (inicio && minutosDe(inicio) === null) throw erro(400, 'Hora no formato HH:MM.');
   else if (fim) throw erro(400, 'Com a hora de fim, informe também a de início.');
   if (!Number.isInteger(min) || min < 1 || min > 1440) throw erro(400, 'Informe o tempo (de 1 minuto a 24 horas).');
-  const jaNoDia = idsDasUnidadesAtivas().reduce((s, u) => {
+  const jaNoDia = idsDasUnidadesDaConta(contaDoUsuario(userId)).reduce((s, u) => {
     try {
       return s + naUnidade(u, () => db.prepare("SELECT COALESCE(SUM(minutos), 0) v FROM apontamentos WHERE pessoa_id = ? AND data = ? AND status = 'ok'").get(userId, data).v);
     } catch {
@@ -378,8 +379,8 @@ function ehGestorDeHoras(req) {
 function equipeDaUnidade() {
   const u = unidadeAtualId();
   return redeDb
-    .prepare('SELECT id, name, dono FROM auth_users WHERE ativo = 1 ORDER BY name')
-    .all()
+    .prepare('SELECT id, name, dono FROM auth_users WHERE ativo = 1 AND conta_id = ? ORDER BY name')
+    .all(contaDaUnidade(u))
     .filter((x) => x.dono || pode(permissoesNaUnidade(x.id, u), 'processos', 'ver'))
     .map((x) => ({ id: x.id, nome: x.name }));
 }

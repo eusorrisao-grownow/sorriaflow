@@ -1,5 +1,5 @@
 /**
- * ZapFlow Rede, Fase 0: uma unidade nunca enxerga dado de outra.
+ * Grownow Rede, Fase 0: uma unidade nunca enxerga dado de outra.
  *
  * Monta 2 empresas (A com as unidades A1 e A2, B com B1), planta dados-isca
  * ("CANARIO_...") em A2, B1 e na principal, e varre todas as rotas do servidor
@@ -37,7 +37,7 @@ function rotasDoServidor() {
 }
 
 const { api, base, stop, novoCliente, terminal } = await startTestServer({ guardarTerminal: true, env: { ZAPFLOW_LIMITE_API: '5000' } });
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zapflow-rede-teste-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'grownow-rede-teste-'));
 try {
   // ─── Montagem da rede ────────────────────────────────────────────────
   const rede0 = await api('/api/rede');

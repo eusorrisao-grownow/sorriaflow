@@ -1,12 +1,12 @@
 // Ajustes da V2: toda decisão "depende" vira um ajuste com padrão (P13).
 //
 // Três camadas, de baixo para cima:
-//   1. padrão do ZapFlow (aqui, em AJUSTES);
+//   1. padrão do Grownow (aqui, em AJUSTES);
 //   2. empresa: o gestor da empresa define o padrão dela e pode TRAVAR (P14);
 //   3. unidade: o gestor da unidade ajusta o que não estiver travado.
 // Quem lê só chama lerAjuste(chave): a unidade vem do contexto da requisição.
 import { getSetting, naUnidade, setSetting, unidadeAtualId } from './db.mjs';
-import { redeDb, ehDono } from './rede.mjs';
+import { redeDb, ehDono, contaDaEmpresa, contaDaUnidade, contaDoUsuario } from './rede.mjs';
 import { permissoesNaUnidade, pode } from './permissoes.mjs';
 
 export const AJUSTES = {
@@ -205,13 +205,15 @@ export function empresaNaCentral(empresaId) {
 /** Quem pode definir o padrão desta empresa na Central: o dono, ou quem entra pela empresa e edita Configurações numa unidade dela. */
 export function podeDefinirEmpresa(user, empresaId) {
   if (!user || !empresaId) return false;
+  // Empresa de outra conta: ninguém daqui define nada nela, nem o dono.
+  if (contaDaEmpresa(empresaId) !== contaDoUsuario(user)) return false;
   if (ehDono(user)) return true;
   const temEmpresa = redeDb.prepare("SELECT 1 FROM rede_acessos WHERE user_id = ? AND tipo = 'empresa' AND alvo_id = ?").get(user.id, empresaId);
   if (!temEmpresa) return false;
   const unidades = redeDb.prepare("SELECT id FROM rede_unidades WHERE empresa_id = ? AND status = 'ativa'").all(empresaId).map((r) => r.id);
   return unidades.some((u) => pode(permissoesNaUnidade(user.id, u), 'configuracoes', 'editar'));
 }
-/** A visão da Central: cada ajuste com o padrão do ZapFlow, o da empresa, a trava e quais unidades mudaram. */
+/** A visão da Central: cada ajuste com o padrão do Grownow, o da empresa, a trava e quais unidades mudaram. */
 export function listarDaEmpresa(empresaId) {
   const empresa = camadaDaEmpresa(empresaId);
   const unidades = redeDb.prepare("SELECT id, nome FROM rede_unidades WHERE empresa_id = ? AND status = 'ativa' ORDER BY principal DESC, nome").all(empresaId);
@@ -240,6 +242,7 @@ export function listarDaEmpresa(empresaId) {
 /** Quem define pela empresa: o dono, ou quem entra pela empresa inteira e pode editar Configurações. */
 export function podeDefinirPelaEmpresa(user, unidadeId) {
   if (!user) return false;
+  if (contaDaUnidade(unidadeId) !== contaDoUsuario(user)) return false;
   if (ehDono(user)) return true;
   const empresaId = empresaDaUnidade(unidadeId);
   const temEmpresa = redeDb.prepare("SELECT 1 FROM rede_acessos WHERE user_id = ? AND tipo = 'empresa' AND alvo_id = ?").get(user.id, empresaId);

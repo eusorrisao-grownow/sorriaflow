@@ -1,4 +1,4 @@
-// ZapFlow Rede: o banco central (rede.sqlite) e a escolha da unidade de cada requisição.
+// Grownow Rede: o banco central (rede.sqlite) e a escolha da unidade de cada requisição.
 //
 // O rede.sqlite guarda só o que é da conta inteira: empresas, unidades, pessoas,
 // sessões e quem acessa o quê. Os dados de negócio (clientes, pedidos, conversas,
@@ -8,6 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { situacaoDaConta } from './billing/situacao.mjs';
 import {
   BANCO_EM_MEMORIA,
   bancoPrincipal,
@@ -72,14 +73,45 @@ redeDb.exec(`
     criado_em TEXT NOT NULL,
     PRIMARY KEY (user_id, tipo, alvo_id)
   );
+
+  -- Conta: o cliente (quem assina). Cada conta tem as próprias empresas e pessoas,
+  -- e nada de uma aparece para outra. Instalação própria: uma conta só, a "Principal".
+  CREATE TABLE IF NOT EXISTS contas (
+    id TEXT PRIMARY KEY,
+    nome TEXT NOT NULL,
+    plano_id TEXT,
+    status TEXT NOT NULL DEFAULT 'ativa' CHECK (status IN ('teste', 'ativa', 'inadimplente', 'suspensa', 'cancelada')),
+    teste_ate TEXT,
+    principal INTEGER NOT NULL DEFAULT 0,
+    criado_em TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL
+  );
 `);
+try {
+  redeDb.exec('ALTER TABLE rede_empresas ADD COLUMN conta_id TEXT');
+} catch {}
+// Cobrança (SaaS): quem cobra, a assinatura lá no provedor e até quando está pago.
+for (const coluna of ['provedor TEXT', 'provedor_cliente_id TEXT', 'provedor_assinatura_id TEXT', 'pago_ate TEXT', 'inadimplente_desde TEXT', 'cancelada_em TEXT']) {
+  try {
+    redeDb.exec(`ALTER TABLE contas ADD COLUMN ${coluna}`);
+  } catch {}
+}
+redeDb.exec('CREATE INDEX IF NOT EXISTS idx_rede_empresas_conta ON rede_empresas(conta_id)');
+
+/** Instalação SaaS (vários clientes num servidor). Sem SAAS=1, tudo funciona como antes. */
+export const MODO_SAAS = process.env.SAAS === '1';
 
 // ─── Abertura dos bancos de unidade ─────────────────────────────────────────
 const conexoes = new Map();
+// Último uso de cada banco aberto: os parados há muito tempo são fechados (fecharBancosParados).
+const ultimoUso = new Map();
 
 function abrirBancoDaUnidade(unidadeId) {
   const aberta = conexoes.get(unidadeId);
-  if (aberta) return aberta;
+  if (aberta) {
+    ultimoUso.set(unidadeId, Date.now());
+    return aberta;
+  }
   const u = redeDb.prepare('SELECT * FROM rede_unidades WHERE id = ?').get(unidadeId);
   if (!u) throw Object.assign(new Error('Unidade não encontrada.'), { status: 404 });
   if (u.principal) return bancoPrincipal;
@@ -91,6 +123,7 @@ function abrirBancoDaUnidade(unidadeId) {
   const conn = new DatabaseSync(arquivo);
   // Guarda antes de preparar: os ganchos de esquema usam `db`, que volta aqui.
   conexoes.set(unidadeId, conn);
+  ultimoUso.set(unidadeId, Date.now());
   try {
     prepararBancoDeUnidade(conn, unidadeId);
   } catch (err) {
@@ -103,10 +136,25 @@ function abrirBancoDaUnidade(unidadeId) {
   return conn;
 }
 
-// ─── Migração: o ZapFlow de sempre vira "Empresa 1 / Unidade principal" ────
+// ─── Migração: o Grownow de sempre vira "Empresa 1 / Unidade principal" ────
 function agora() {
   return new Date().toISOString();
 }
+
+/** A conta "Principal": dona de tudo que existia antes das contas (e, no SaaS, da plataforma). */
+function garantirContaPrincipal() {
+  const existente = redeDb.prepare('SELECT id FROM contas WHERE principal = 1').get();
+  const id = existente?.id || uid('conta');
+  if (!existente) {
+    const t = agora();
+    redeDb.prepare("INSERT INTO contas (id, nome, status, principal, criado_em, atualizado_em) VALUES (?, 'Principal', 'ativa', 1, ?, ?)").run(id, t, t);
+  }
+  // Empresa sem conta (instalação antiga ou criada por código velho) é da Principal.
+  redeDb.prepare('UPDATE rede_empresas SET conta_id = ? WHERE conta_id IS NULL').run(id);
+  return id;
+}
+
+export const ID_CONTA_PRINCIPAL = garantirContaPrincipal();
 
 function garantirUnidadePrincipal() {
   const existente = redeDb.prepare('SELECT * FROM rede_unidades WHERE principal = 1').get();
@@ -118,8 +166,8 @@ function garantirUnidadePrincipal() {
   const empresaId = uid('emp');
   const unidadeId = uid('uni');
   redeDb
-    .prepare('INSERT INTO rede_empresas (id, nome, segmento, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?)')
-    .run(empresaId, nome, String(perfil.segment || '').slice(0, 120), t, t);
+    .prepare('INSERT INTO rede_empresas (id, conta_id, nome, segmento, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(empresaId, ID_CONTA_PRINCIPAL, nome, String(perfil.segment || '').slice(0, 120), t, t);
   redeDb
     .prepare(
       "INSERT INTO rede_unidades (id, empresa_id, nome, principal, arquivo, criado_em, atualizado_em) VALUES (?, ?, 'Unidade principal', 1, 'crm.sqlite', ?, ?)"
@@ -173,37 +221,112 @@ export function obterUnidade(id) {
   return redeDb.prepare('SELECT * FROM rede_unidades WHERE id = ?').get(String(id || '')) || null;
 }
 
+/** Dono da conta: enxerga e administra todas as empresas e unidades da conta dele (só dela). */
 export function ehDono(user) {
   if (!user?.id) return false;
   return Boolean(redeDb.prepare('SELECT dono FROM auth_users WHERE id = ?').get(user.id)?.dono);
 }
 
-/** Ids das unidades ativas que a pessoa pode abrir, na ordem: principal primeiro, depois por nome. */
-/** Todas as unidades ativas da rede (para tarefas do servidor, como reconectar os números). */
-export function idsDasUnidadesAtivas() {
-  return redeDb.prepare("SELECT id FROM rede_unidades WHERE status = 'ativa' ORDER BY principal DESC, criado_em").all().map((r) => r.id);
+// ─── Contas ─────────────────────────────────────────────────────────────────
+// Toda consulta ao rede.sqlite que pega empresa, unidade ou pessoa por id vindo
+// de fora (URL, corpo) passa por aqui, para nunca alcançar outra conta.
+
+/** Conta da pessoa (aceita o objeto do usuário ou o id). */
+export function contaDoUsuario(user) {
+  const id = typeof user === 'string' ? user : user?.id;
+  if (!id) return null;
+  return redeDb.prepare('SELECT conta_id FROM auth_users WHERE id = ?').get(String(id))?.conta_id || null;
 }
 
+export function contaDaEmpresa(empresaId) {
+  return redeDb.prepare('SELECT conta_id FROM rede_empresas WHERE id = ?').get(String(empresaId || ''))?.conta_id || null;
+}
+
+export function contaDaUnidade(unidadeId) {
+  return (
+    redeDb
+      .prepare('SELECT e.conta_id FROM rede_unidades u JOIN rede_empresas e ON e.id = u.empresa_id WHERE u.id = ?')
+      .get(String(unidadeId || ''))?.conta_id || null
+  );
+}
+
+/** Conta da unidade em que a requisição (ou rotina) está rodando. */
+export function contaAtual() {
+  return contaDaUnidade(contextoAtual()?.unidadeId || ID_UNIDADE_PRINCIPAL);
+}
+
+export function obterConta(id) {
+  return redeDb.prepare('SELECT * FROM contas WHERE id = ?').get(String(id || '')) || null;
+}
+
+/** Unidade, só se for da conta. Fora dela, é como se não existisse. */
+export function unidadeDaConta(unidadeId, contaId) {
+  const u = obterUnidade(unidadeId);
+  return u && contaId && contaDaUnidade(u.id) === contaId ? u : null;
+}
+
+export function empresaDaConta(empresaId, contaId) {
+  if (!contaId) return null;
+  return redeDb.prepare('SELECT * FROM rede_empresas WHERE id = ? AND conta_id = ?').get(String(empresaId || ''), contaId) || null;
+}
+
+export function pessoaDaConta(userId, contaId) {
+  if (!contaId) return null;
+  return redeDb.prepare('SELECT * FROM auth_users WHERE id = ? AND conta_id = ?').get(String(userId || ''), contaId) || null;
+}
+
+/** As duas pessoas são da mesma conta? */
+export function mesmaConta(a, b) {
+  const ca = contaDoUsuario(a);
+  return Boolean(ca) && ca === contaDoUsuario(b);
+}
+
+/** Todas as unidades ativas da rede (para tarefas do servidor, como reconectar os números). */
+export function idsDasUnidadesAtivas() {
+  if (!MODO_SAAS) return redeDb.prepare("SELECT id FROM rede_unidades WHERE status = 'ativa' ORDER BY principal DESC, criado_em").all().map((r) => r.id);
+  // No SaaS, conta bloqueada (teste acabou, sem pagar, suspensa) para de rodar tarefas e avisos.
+  return redeDb
+    .prepare(
+      "SELECT c.*, u.id AS unidade_id FROM rede_unidades u LEFT JOIN rede_empresas e ON e.id = u.empresa_id LEFT JOIN contas c ON c.id = e.conta_id WHERE u.status = 'ativa' ORDER BY u.principal DESC, u.criado_em"
+    )
+    .all()
+    .filter((r) => r.principal === null || situacaoDaConta(r).liberada)
+    .map((r) => r.unidade_id);
+}
+
+/** A conta pode usar o sistema agora? Fora do SaaS, sempre. */
+export function contaLiberada(contaId) {
+  if (!MODO_SAAS || !contaId) return true;
+  return situacaoDaConta(obterConta(contaId)).liberada;
+}
+
+/** Ids das unidades ativas da conta. */
+export function idsDasUnidadesDaConta(contaId) {
+  return redeDb
+    .prepare(
+      "SELECT u.id FROM rede_unidades u JOIN rede_empresas e ON e.id = u.empresa_id WHERE e.conta_id = ? AND u.status = 'ativa' AND e.status = 'ativa' ORDER BY u.principal DESC, e.nome, u.nome"
+    )
+    .all(contaId)
+    .map((r) => r.id);
+}
+
+/** Ids das unidades ativas que a pessoa pode abrir, na ordem: principal primeiro, depois por nome. */
 export function unidadesPermitidas(user) {
   if (!user?.id) return [];
-  if (ehDono(user)) {
-    return redeDb
-      .prepare(
-        "SELECT u.id FROM rede_unidades u JOIN rede_empresas e ON e.id = u.empresa_id WHERE u.status = 'ativa' AND e.status = 'ativa' ORDER BY u.principal DESC, e.nome, u.nome"
-      )
-      .all()
-      .map((r) => r.id);
-  }
+  const contaId = contaDoUsuario(user);
+  if (!contaId) return [];
+  if (ehDono(user)) return idsDasUnidadesDaConta(contaId);
+  // Acesso que aponta para outra conta (gravado por engano) não vale.
   return redeDb
     .prepare(
       `SELECT DISTINCT u.id FROM rede_unidades u
        JOIN rede_empresas e ON e.id = u.empresa_id
        JOIN rede_acessos a ON a.user_id = ?
          AND ((a.tipo = 'unidade' AND a.alvo_id = u.id) OR (a.tipo = 'empresa' AND a.alvo_id = u.empresa_id))
-       WHERE u.status = 'ativa' AND e.status = 'ativa'
+       WHERE u.status = 'ativa' AND e.status = 'ativa' AND e.conta_id = ?
        ORDER BY u.principal DESC, e.nome, u.nome`
     )
-    .all(user.id)
+    .all(user.id, contaId)
     .map((r) => r.id);
 }
 
@@ -309,7 +432,29 @@ export function fecharBancoDaUnidade(unidadeId) {
   // Banco em memória (testes) some ao fechar; arquivada já não abre de qualquer jeito.
   if (!conn || BANCO_EM_MEMORIA) return;
   conexoes.delete(unidadeId);
+  ultimoUso.delete(unidadeId);
   try {
     conn.close();
   } catch {}
 }
+
+/**
+ * Fecha os bancos de unidade sem uso há mais de `ociosoMs` (padrão: ZAPFLOW_BANCO_OCIOSO_MIN, 30 min).
+ * Com centenas de clientes, cada banco aberto ocupa memória; o próximo acesso reabre sozinho.
+ */
+export function fecharBancosParados(ociosoMs = (Number(process.env.ZAPFLOW_BANCO_OCIOSO_MIN) || 30) * 60000) {
+  const limite = Date.now() - ociosoMs;
+  let fechados = 0;
+  for (const [id, em] of [...ultimoUso]) {
+    if (em > limite) continue;
+    fecharBancoDaUnidade(id);
+    if (!conexoes.has(id)) fechados += 1;
+  }
+  return fechados;
+}
+
+export function bancosAbertos() {
+  return conexoes.size;
+}
+
+if (!BANCO_EM_MEMORIA) setInterval(() => fecharBancosParados(), 5 * 60000).unref();

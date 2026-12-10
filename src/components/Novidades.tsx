@@ -66,7 +66,7 @@ const NOVIDADES: Novidade[] = [
     pose: 'feliz',
     fala: 'E fica do seu jeito!',
     titulo: 'Do jeito da sua empresa',
-    texto: 'Automações que agem sozinhas, campos próprios e o calendário da empresa. Você monta, o ZapFlow segue.',
+    texto: 'Automações que agem sozinhas, campos próprios e o calendário da empresa. Você monta, o Grownow segue.',
     foto: '/novidades/construtor.jpg',
     marca: [69, 13.6],
     rotulo: 'Construtor',
@@ -178,7 +178,7 @@ export function Novidades() {
           <header className="nv-topo">
             <span className="nv-marca">
               <Mascote pose="normal" tamanho={26} seguirMouse={false} />
-              <b>ZapFlow</b>
+              <b>Grownow</b>
               <span>Novidades de dezembro</span>
             </span>
             <button type="button" className="nv-pular" onClick={() => fechar(false)}>
@@ -274,7 +274,7 @@ function Janela({ n, i }: { n: Novidade; i: number }) {
         <i />
         <i />
         <i />
-        <span>zapflow</span>
+        <span>grownow</span>
       </div>
       <div className="nv-tela" ref={caixa}>
         <div className="nv-foto" style={{ transform: `translateY(${-desce}px)` }}>
@@ -310,7 +310,7 @@ const CHIP: Record<Pecas, { icone: ReactNode; texto: string }> = {
   construtor: { icone: <Workflow size={13} />, texto: 'Sem código' },
 };
 
-/** Peças de interface que flutuam em volta da janela, no estilo do próprio ZapFlow. */
+/** Peças de interface que flutuam em volta da janela, no estilo do próprio Grownow. */
 function PecasDe({ id }: { id: Pecas }) {
   const esquerda: Record<Pecas, ReactNode> = {
     mesa: (

@@ -9,7 +9,7 @@
 // - Gestor só desliga quem está abaixo dele e só se tudo que precisa transferir está nas
 //   unidades que ele gerencia; o resto é com o dono.
 import { db, naUnidade } from './db.mjs';
-import { redeDb, ehDono, idsDasUnidadesAtivas } from './rede.mjs';
+import { redeDb, ehDono, contaDaUnidade, contaDoUsuario, idsDasUnidadesDaConta, pessoaDaConta } from './rede.mjs';
 import { permissoesNaUnidade, pode } from './permissoes.mjs';
 import { definirVendedor, vendedores } from './carteira.mjs';
 import { exigirEquipe, podeMexerNaPessoa, verificarAntesDeDesativar, antesDeDesativarPessoa } from './equipe-routes.mjs';
@@ -36,7 +36,7 @@ function pendenciasAqui(userId) {
 
 /** Quem pode receber cada tipo nesta unidade (ativo, não é a pessoa, abre o módulo). */
 function destinosAqui(userId, unidadeId) {
-  const ativos = redeDb.prepare('SELECT id, name, dono FROM auth_users WHERE ativo = 1 AND id != ? ORDER BY name').all(userId);
+  const ativos = redeDb.prepare('SELECT id, name, dono FROM auth_users WHERE ativo = 1 AND id != ? AND conta_id = ? ORDER BY name').all(userId, contaDaUnidade(unidadeId));
   const com = (modulo) => ativos.filter((u) => u.dono || pode(permissoesNaUnidade(u.id, unidadeId), modulo, 'ver')).map((u) => ({ id: u.id, nome: u.name }));
   return {
     carteira: vendedores(unidadeId).filter((v) => v.id !== userId),
@@ -49,7 +49,8 @@ function destinosAqui(userId, unidadeId) {
 export function resumoDoDesligamento(userId, geridas, dono) {
   const nomes = new Map(redeDb.prepare('SELECT id, nome FROM rede_unidades').all().map((u) => [u.id, u.nome]));
   const unidades = [];
-  for (const u of idsDasUnidadesAtivas()) {
+  // Só as unidades da conta da pessoa (as de outra conta nem são olhadas).
+  for (const u of idsDasUnidadesDaConta(contaDoUsuario(userId))) {
     let p;
     try {
       p = naUnidade(u, () => pendenciasAqui(userId));
@@ -121,7 +122,8 @@ function executarNaUnidade(userId, passo, motivo, autor) {
 antesDeDesativarPessoa((userId) => {
   let conversas = 0;
   let processos = 0;
-  for (const u of idsDasUnidadesAtivas()) {
+  // Só as unidades da conta da pessoa (as de outra conta nem são olhadas).
+  for (const u of idsDasUnidadesDaConta(contaDoUsuario(userId))) {
     try {
       const p = naUnidade(u, () => pendenciasAqui(userId));
       conversas += p.conversas;
@@ -173,7 +175,7 @@ export function desligarPessoa(req, alvo, geridas) {
 
 export function registerDesligamentoRoutes(app) {
   const alvoDe = (req, res, geridas) => {
-    const alvo = redeDb.prepare('SELECT id, name, dono, ativo FROM auth_users WHERE id = ?').get(req.params.id);
+    const alvo = pessoaDaConta(req.params.id, contaDoUsuario(req.authUser));
     if (!alvo) return res.status(404).json({ error: 'Pessoa não encontrada.' }), null;
     if (!podeMexerNaPessoa(req, alvo, geridas)) {
       return res.status(403).json({ error: alvo.dono ? 'O dono não pode ser desligado.' : 'Esta pessoa também trabalha em unidades que você não gerencia.', code: 'SEM_PERMISSAO' }), null;

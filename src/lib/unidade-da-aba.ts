@@ -36,7 +36,7 @@ export function guardarUnidadeDaAba(id: string | null | undefined, guardado: Arm
   } catch {}
 }
 
-/** Pedido do próprio ZapFlow para a API (não vale para sites de fora nem para arquivos da tela). */
+/** Pedido do próprio Grownow para a API (não vale para sites de fora nem para arquivos da tela). */
 export function ehPedidoDaApi(url: string, origem: string): boolean {
   try {
     const u = new URL(url, origem);

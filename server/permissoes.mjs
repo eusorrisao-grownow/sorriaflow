@@ -1,4 +1,4 @@
-// Cargos e permissões do ZapFlow Rede.
+// Cargos e permissões do Grownow Rede.
 //
 // Um cargo diz o que a pessoa pode fazer em cada módulo (ver, criar, editar,
 // apagar), quais cards do painel ela vê e quais ações sensíveis pode fazer. A
@@ -7,7 +7,7 @@
 //
 // A permissão vale no servidor: toda rota da API está ligada a um módulo, e a
 // rota recusa (403) quem não tem a permissão, mesmo chamando a API na mão.
-import { redeDb } from './rede.mjs';
+import { contaDaUnidade, contaDoUsuario, redeDb } from './rede.mjs';
 import { uid } from './db.mjs';
 
 export const MODULOS = [
@@ -193,7 +193,7 @@ if (!redeDb.prepare('SELECT COUNT(*) c FROM rede_cargos').get().c) {
   }
 }
 
-// Cargos 2.0: os modelos que vieram com o ZapFlow ganham alcance, nível e valores (uma vez só).
+// Cargos 2.0: os modelos que vieram com o Grownow ganham alcance, nível e valores (uma vez só).
 redeDb.exec('CREATE TABLE IF NOT EXISTS rede_migracoes (nome TEXT PRIMARY KEY, feita_em TEXT NOT NULL)');
 if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_alcance_v2'").get()) {
   for (const c of redeDb.prepare('SELECT id, nome, permissoes_json FROM rede_cargos WHERE criado_por IS NULL').all()) {
@@ -212,7 +212,7 @@ if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_alcance_v
 
 // A fila (conversas e leads sem dono) virou permissão própria. Antes, todo cargo com Conversas
 // ou Clientes via a fila. Os cargos que já existiam continuam vendo, menos o modelo "Vendedor"
-// que veio com o ZapFlow: vendedor cuida da carteira dele, a fila é de quem atende. Roda uma vez.
+// que veio com o Grownow: vendedor cuida da carteira dele, a fila é de quem atende. Roda uma vez.
 if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_atender_fila_v1'").get()) {
   for (const c of redeDb.prepare('SELECT id, nome, criado_por, permissoes_json FROM rede_cargos').all()) {
     if (c.nome === 'Vendedor' && !c.criado_por) continue;
@@ -228,7 +228,7 @@ if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_atender_f
 }
 
 // A Sala ao vivo (mapa e planta) virou permissão própria. Antes, todo cargo com Painel abria.
-// Fica com quem gerencia a equipe (o Gestor que veio com o ZapFlow incluso). Roda uma vez.
+// Fica com quem gerencia a equipe (o Gestor que veio com o Grownow incluso). Roda uma vez.
 if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_sala_ao_vivo_v1'").get()) {
   for (const c of redeDb.prepare('SELECT id, permissoes_json FROM rede_cargos').all()) {
     let p = {};
@@ -271,7 +271,7 @@ if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_gerenciar
 }
 
 // V2: o módulo Contratos nasceu depois dos cargos prontos. Os modelos que vieram com o
-// ZapFlow ganham o acesso equivalente ao que já tinham. Roda uma vez só (marcada numa
+// Grownow ganham o acesso equivalente ao que já tinham. Roda uma vez só (marcada numa
 // tabela própria: editar o cargo depois não faz a migração voltar).
 redeDb.exec('CREATE TABLE IF NOT EXISTS rede_migracoes (nome TEXT PRIMARY KEY, feita_em TEXT NOT NULL)');
 if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_contratos_v2'").get()) {
@@ -285,7 +285,7 @@ if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_contratos
   redeDb.prepare("INSERT INTO rede_migracoes (nome, feita_em) VALUES ('cargos_contratos_v2', ?)").run(new Date().toISOString());
 }
 
-// V2 Fase 1: módulo Processos e a ação "mudar prazo prometido" nos cargos que vieram com o ZapFlow.
+// V2 Fase 1: módulo Processos e a ação "mudar prazo prometido" nos cargos que vieram com o Grownow.
 if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_processos_v2'").get()) {
   const dar = { 'Gestor de unidade': [...ACOES], Atendente: ['ver', 'editar'], Vendedor: ['ver', 'criar', 'editar'], Financeiro: ['ver'] };
   for (const c of redeDb.prepare('SELECT id, nome, permissoes_json FROM rede_cargos WHERE criado_por IS NULL').all()) {
@@ -298,7 +298,7 @@ if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_processos
   redeDb.prepare("INSERT INTO rede_migracoes (nome, feita_em) VALUES ('cargos_processos_v2', ?)").run(new Date().toISOString());
 }
 
-// V2 Fase 2: avisos gerais e transferência de clientes para o Gestor de unidade que veio com o ZapFlow.
+// V2 Fase 2: avisos gerais e transferência de clientes para o Gestor de unidade que veio com o Grownow.
 if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_avisos_v2'").get()) {
   for (const c of redeDb.prepare("SELECT id, permissoes_json FROM rede_cargos WHERE criado_por IS NULL AND nome = 'Gestor de unidade'").all()) {
     const p = JSON.parse(c.permissoes_json || '{}');
@@ -308,7 +308,7 @@ if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'cargos_avisos_v2
   redeDb.prepare("INSERT INTO rede_migracoes (nome, feita_em) VALUES ('cargos_avisos_v2', ?)").run(new Date().toISOString());
 }
 
-// Segurança do chat: falar com outras unidades virou permissão. O Gestor que veio com o ZapFlow ganha.
+// Segurança do chat: falar com outras unidades virou permissão. O Gestor que veio com o Grownow ganha.
 if (!redeDb.prepare("SELECT 1 FROM rede_migracoes WHERE nome = 'chat_entre_unidades_v2'").get()) {
   for (const c of redeDb.prepare("SELECT id, permissoes_json FROM rede_cargos WHERE criado_por IS NULL AND nome = 'Gestor de unidade'").all()) {
     const p = JSON.parse(c.permissoes_json || '{}');
@@ -437,6 +437,9 @@ function ehDonoId(userId) {
 /** O que a pessoa pode fazer nesta unidade (união dos cargos que valem nela). */
 export function permissoesNaUnidade(userId, unidadeId) {
   if (!userId) return permissoesVazias();
+  // Unidade de outra conta: ninguém tem poder nenhum lá, nem o dono.
+  const conta = contaDoUsuario(userId);
+  if (!conta || contaDaUnidade(unidadeId) !== conta) return permissoesVazias();
   if (ehDonoId(userId)) return permissoesTotais();
   const u = redeDb.prepare('SELECT empresa_id FROM rede_unidades WHERE id = ?').get(unidadeId);
   if (!u) return permissoesVazias();
@@ -480,6 +483,10 @@ const REGRAS = [
   [/^\/api\/(bootstrap|metrics\/unified|whatsapp\/status|voice\/status|health)$/, 'base'],
   [/^\/api\/uploads\/avatars\//, 'base'],
   [/^\/api\/rede(\/|$)/, 'rede'],
+  // Meu plano: todos veem; assinar e cancelar a rota confere que é o dono da conta.
+  [/^\/api\/billing\/(assinatura|assinar|cancelar)$/, 'base'],
+  // Painel da plataforma: a rota confere que é o administrador da plataforma.
+  [/^\/api\/plataforma\//, 'base'],
   [/^\/api\/v1(\/|$)/, 'base'],
   [/^\/api\/customers\/export\.csv$/, 'clientes', 'exportar'],
   [/^\/api\/tracking\/google-ads-offline\.csv$/, 'rastreamento', 'exportar'],

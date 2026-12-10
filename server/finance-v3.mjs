@@ -1,5 +1,5 @@
 /**
- * ZapFlow Financeiro 3.0 — Núcleo Financeiro Unificado, Contratos, Projetos,
+ * Grownow Financeiro 3.0 — Núcleo Financeiro Unificado, Contratos, Projetos,
  * Fluxo de Caixa, DRE Gerencial, Pix Evoluído, Rentabilidade (Campanhas/Projetos/Agentes/Clientes)
  * e Importador/Conciliador CSV / XLSX / OFX.
  *

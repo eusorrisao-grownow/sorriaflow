@@ -13,7 +13,7 @@
 // - Prometida ao cliente só muda com permissão especial e motivo.
 // - Tudo vai para a linha do tempo do cliente.
 import { db, uid, localDate, unidadeAtualId } from './db.mjs';
-import { redeDb, ehDono } from './rede.mjs';
+import { redeDb, ehDono, contaDaUnidade } from './rede.mjs';
 import { permissoesNaUnidade, pode, temEspecial } from './permissoes.mjs';
 import { ligar, registrarEvento, autorDaRequisicao, proximoNumero, eventosDe } from './rastro.mjs';
 import { lerAjuste } from './ajustes.mjs';
@@ -157,8 +157,8 @@ function exigirAberto(p) {
 /** Pessoas da unidade que podem tocar processos (para escolher responsável). */
 export function equipeDeProcessos(unidadeId = unidadeAtualId()) {
   return redeDb
-    .prepare('SELECT id, name, dono FROM auth_users WHERE ativo = 1 ORDER BY name')
-    .all()
+    .prepare('SELECT id, name, dono FROM auth_users WHERE ativo = 1 AND conta_id = ? ORDER BY name')
+    .all(contaDaUnidade(unidadeId))
     .filter((u) => u.dono || pode(permissoesNaUnidade(u.id, unidadeId), 'processos', 'ver'))
     .map((u) => ({ id: u.id, nome: u.name }));
 }

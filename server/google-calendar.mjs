@@ -1,5 +1,5 @@
 // ============================================================================
-// ZapFlow OS — Integração Oficial Google Calendar & Google Meet + Agenda Engine
+// Grownow — Integração Oficial Google Calendar & Google Meet + Agenda Engine
 // OAuth2 oficial, seleção de calendário, sincronização bidirecional (syncToken),
 // disponibilidade sem conflitos, criação real de Google Meet (nunca links
 // fictícios), reagendamento preservando link, cancelamento, histórico completo,
@@ -155,11 +155,25 @@ function loadRawConfig() {
   };
 }
 
+// Credenciais que vêm das variáveis do servidor (app OAuth único da plataforma) não são
+// copiadas para o banco da unidade: se o Secret for trocado no servidor, todas as unidades
+// passam a usar o novo na hora. Só fica gravado o que a unidade cadastrou de diferente.
+const doAmbiente = {
+  clientId: () => String(process.env.GOOGLE_CALENDAR_CLIENT_ID || '').trim(),
+  clientSecret: () => String(process.env.GOOGLE_CALENDAR_CLIENT_SECRET || '').trim(),
+  redirectUri: () => String(process.env.GOOGLE_CALENDAR_REDIRECT_URI || '').trim(),
+};
+const proprio = (valor, campo) => {
+  const v = String(valor || '').trim();
+  return v && v !== doAmbiente[campo]() ? v : '';
+};
+
 function saveRawConfig(next) {
+  const segredo = proprio(next.clientSecret, 'clientSecret');
   const payload = {
-    clientId: String(next.clientId || '').trim(),
-    clientSecretEnc: next.clientSecret ? encryptSecret(next.clientSecret) : '',
-    redirectUri: String(next.redirectUri || '').trim(),
+    clientId: proprio(next.clientId, 'clientId'),
+    clientSecretEnc: segredo ? encryptSecret(segredo) : '',
+    redirectUri: proprio(next.redirectUri, 'redirectUri'),
     accessTokenEnc: next.accessToken ? encryptSecret(next.accessToken) : '',
     refreshTokenEnc: next.refreshToken ? encryptSecret(next.refreshToken) : '',
     tokenExpiresAt: Number(next.tokenExpiresAt || 0),
@@ -784,7 +798,7 @@ async function notifyContactAboutMeeting({ meeting, contact, kind, linkChanged =
       uid('msg'),
       contact.id,
       'ai',
-      'Agenda · ZapFlow',
+      'Agenda · Grownow',
       text,
       JSON.stringify({ meetingId: meeting.id, kind, meetUrl: meeting.meet_url || null, ...wa }),
       now
@@ -892,7 +906,7 @@ export async function createMeeting(payload = {}, { actor = 'owner' } = {}) {
       const calId = encodeURIComponent(cfg.selectedCalendarId || 'primary');
       const evBody = {
         summary: title,
-        description: [payload.notes || '', `Cliente: ${contact.name} (${contact.phone})`, `Ref ZapFlow: ${id}`].filter(Boolean).join('\n'),
+        description: [payload.notes || '', `Cliente: ${contact.name} (${contact.phone})`, `Ref Grownow: ${id}`].filter(Boolean).join('\n'),
         start: { dateTime: timing.startIso, timeZone: cfg.automation.timezone || 'America/Sao_Paulo' },
         end: { dateTime: timing.endIso, timeZone: cfg.automation.timezone || 'America/Sao_Paulo' },
         attendees: attendees.map((a) => ({ email: a.email, ...(a.displayName ? { displayName: a.displayName } : {}) })),
@@ -1068,7 +1082,7 @@ export async function updateMeeting(meetingId, patch = {}, { actor = 'owner' } =
       const calId = encodeURIComponent(cur.google_calendar_id || cfg.selectedCalendarId || 'primary');
       const gBody = {
         summary: nextTitle,
-        description: [nextNotes, contact ? `Cliente: ${contact.name} (${contact.phone})` : '', `Ref ZapFlow: ${cur.id}`].filter(Boolean).join('\n'),
+        description: [nextNotes, contact ? `Cliente: ${contact.name} (${contact.phone})` : '', `Ref Grownow: ${cur.id}`].filter(Boolean).join('\n'),
         start: { dateTime: timing.startIso, timeZone: cfg.automation.timezone || 'America/Sao_Paulo' },
         end: { dateTime: timing.endIso, timeZone: cfg.automation.timezone || 'America/Sao_Paulo' },
         attendees: nextAttendees.map((a) => ({ email: a.email, ...(a.displayName ? { displayName: a.displayName } : {}) })),
@@ -1240,7 +1254,7 @@ export async function cancelMeeting(meetingId, { reason = '', actor = 'owner', s
 }
 
 // ============================================================================
-// Sincronização Bidirecional (Google Calendar -> ZapFlow) com syncToken + Dedup
+// Sincronização Bidirecional (Google Calendar -> Grownow) com syncToken + Dedup
 // ============================================================================
 
 export async function syncFromGoogleCalendar({ fullResync = false } = {}) {
@@ -1438,15 +1452,21 @@ export async function syncFromGoogleCalendar({ fullResync = false } = {}) {
 // Registro das rotas Express do Google Calendar & Agenda
 // ============================================================================
 
+/** Endereço do app para montar a volta do OAuth: o APP_URL (fixo, o cadastrado no Google) ou o da requisição. */
+function origemDoApp(req) {
+  const fixo = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  return fixo || `${req.protocol}://${req.get('host')}`;
+}
+
 export function registerGoogleCalendarRoutes(app) {
   app.get('/api/integrations/google-calendar/status', (req, res) => {
-    const origin = `${req.protocol}://${req.get('host')}`;
+    const origin = origemDoApp(req);
     res.json({ ok: true, ...getGoogleCalendarStatus(origin) });
   });
 
   app.post('/api/integrations/google-calendar/config', (req, res) => {
     try {
-      const origin = `${req.protocol}://${req.get('host')}`;
+      const origin = origemDoApp(req);
       updateGoogleCalendarConfig(req.body || {});
       res.json({ ok: true, ...getGoogleCalendarStatus(origin) });
     } catch (err) {
@@ -1456,7 +1476,7 @@ export function registerGoogleCalendarRoutes(app) {
 
   app.get('/api/integrations/google-calendar/auth-url', (req, res) => {
     try {
-      const origin = `${req.protocol}://${req.get('host')}`;
+      const origin = origemDoApp(req);
       const out = buildGoogleOAuthUrl(origin, req.authType === 'session' ? req.authUser?.id || null : null);
       res.json({ ok: true, ...out });
     } catch (err) {
@@ -1465,7 +1485,7 @@ export function registerGoogleCalendarRoutes(app) {
   });
 
   app.get('/api/integrations/google-calendar/callback', async (req, res) => {
-    const origin = `${req.protocol}://${req.get('host')}`;
+    const origin = origemDoApp(req);
     if (req.query?.error) {
       return res.redirect(`/?tab=connections&group=agenda&gcal=error&reason=${encodeURIComponent(String(req.query.error))}`);
     }

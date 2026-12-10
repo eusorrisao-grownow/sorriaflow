@@ -237,7 +237,7 @@ export async function testConsultAiConnection({ provider = null, model = null, f
   const started = Date.now();
   const out = await callBYOK({
     system: 'Responda apenas: OK.',
-    messages: [{ role: 'user', content: 'Teste de conexão ZapFlow.' }],
+    messages: [{ role: 'user', content: 'Teste de conexão Grownow.' }],
     maxTokens: 20,
     temperature: 0,
     signal: AbortSignal.timeout(15000),

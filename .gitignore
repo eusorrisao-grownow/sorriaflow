@@ -17,6 +17,8 @@ docs/*
 !docs/assets/
 docs/assets/*
 !docs/assets/zapflow-icon.svg
+!docs/assets/grownow-logo.png
+!docs/assets/grownow-icone.svg
 !docs/post-x/
 docs/post-x/*
 !docs/post-x/zapflow-x.png

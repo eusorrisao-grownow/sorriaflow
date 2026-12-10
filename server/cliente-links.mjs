@@ -2,7 +2,7 @@
 //
 // - O token é longo e aleatório (32 bytes); vale 30 dias e só decide uma vez.
 // - Fica no banco da rede para a página pública achar a unidade certa; o resto fica no banco da unidade.
-// - Link só vai na mensagem quando o ZapFlow tem um endereço público (APP_URL ou o do Rastreamento).
+// - Link só vai na mensagem quando o Grownow tem um endereço público (APP_URL ou o do Rastreamento).
 //   Em localhost o cliente responde pelo WhatsApp (APROVO / AJUSTE, ACEITO / RECUSO, nota).
 import crypto from 'node:crypto';
 import { db, uid, unidadeAtualId } from './db.mjs';
@@ -58,7 +58,7 @@ function ehEnderecoLocal(host) {
   return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?|0\.0\.0\.0)/i.test(host) || host.endsWith('.local');
 }
 
-/** Endereço público do ZapFlow, ou null se só roda na máquina/rede local. */
+/** Endereço público do Grownow, ou null se só roda na máquina/rede local. */
 export function enderecoPublico(req = null) {
   const candidatos = [process.env.APP_URL, getTrackingConfig().publicBaseUrl, req ? `${req.protocol}://${req.get('host')}` : ''];
   for (const c of candidatos) {
@@ -77,7 +77,7 @@ export function urlDoLink(token, req = null) {
 }
 
 /** Manda pelo WhatsApp e guarda na conversa (como mensagem da equipe). Devolve o resultado do envio. */
-export async function mandarAoCliente(cliente, texto, { quem = 'ZapFlow', meta = {} } = {}) {
+export async function mandarAoCliente(cliente, texto, { quem = 'Grownow', meta = {} } = {}) {
   const wa = await sendWhatsAppTextUnified(cliente.phone, texto).catch((e) => ({ sent: false, reason: e.message }));
   const t = new Date().toISOString();
   db.prepare('INSERT INTO messages (id, contact_id, sender, agent_name, body, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(uid('msg'), cliente.id, 'human', quem, texto, JSON.stringify({ ...meta, ...wa }), t);

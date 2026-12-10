@@ -335,7 +335,7 @@ export function MeuPerfil({
               <div className="mp-lista">
                 <div className="mp-linha">
                   <span>
-                    <b>Sino do ZapFlow</b>
+                    <b>Sino do Grownow</b>
                     <small>Sempre ligado: tudo que é seu aparece no sino.</small>
                   </span>
                   <span className="mp-fixo">Ligado</span>

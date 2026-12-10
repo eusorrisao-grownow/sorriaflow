@@ -1,4 +1,4 @@
-// Kit visual do ZapFlow: indicador, painel, gráficos (barras, área, rosca), barra empilhada,
+// Kit visual do Grownow: indicador, painel, gráficos (barras, área, rosca), barra empilhada,
 // avatar e pílula. Um só jeito de mostrar número em todas as telas.
 import React, { useId, useMemo, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';

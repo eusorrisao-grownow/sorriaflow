@@ -11,7 +11,7 @@
 // Fica no banco da rede porque cruza unidades. Um convite vira aviso no sino de quem foi chamado
 // (na unidade do evento), e o conflito de horário é mostrado antes de salvar.
 import { naUnidade, uid } from './db.mjs';
-import { ehDono, redeDb, unidadeDaRequisicao, unidadesPermitidas } from './rede.mjs';
+import { ID_CONTA_PRINCIPAL, contaDaEmpresa, contaDaUnidade, contaDoUsuario, ehDono, redeDb, unidadeDaRequisicao, unidadesPermitidas } from './rede.mjs';
 import { permissoesNaUnidade, temEspecial } from './permissoes.mjs';
 import { criarAviso } from './avisos.mjs';
 import { feriadosNacionais } from './calendario.mjs';
@@ -97,10 +97,26 @@ export function alcanceDe(user) {
     const u = unidade(id);
     if (u) empresas.add(u.empresa_id);
   }
-  return { user, dono: ehDono(user), unidades, empresas };
+  return { user, conta: contaDoUsuario(user), dono: ehDono(user), unidades, empresas };
+}
+
+/**
+ * Escopo "rede" é a conta inteira. Na conta Principal o alvo continua '' (como sempre
+ * foi); nas outras, o alvo é o id da conta. Assim o mural da rede de um cliente não
+ * aparece para outro.
+ */
+function alvoDaRede(contaId) {
+  return contaId === ID_CONTA_PRINCIPAL ? '' : contaId;
+}
+function contaDoEscopo(escopo, alvo) {
+  if (escopo === 'rede') return alvo ? alvo : ID_CONTA_PRINCIPAL;
+  if (escopo === 'empresa') return contaDaEmpresa(alvo);
+  return contaDaUnidade(alvo);
 }
 
 function enxerga(a, escopo, alvo) {
+  // Nada de outra conta, nem para o dono.
+  if (!a.conta || contaDoEscopo(escopo, alvo) !== a.conta) return false;
   if (a.dono) return true;
   if (escopo === 'rede') return a.unidades.size > 0;
   if (escopo === 'empresa') return a.empresas.has(alvo);
@@ -109,6 +125,7 @@ function enxerga(a, escopo, alvo) {
 
 /** Pode publicar no mural, lançar folga/plantão ou marcar algo para a empresa/rede inteira. */
 export function gerencia(user, escopo, alvo) {
+  if (contaDoEscopo(escopo, alvo) !== contaDoUsuario(user)) return false;
   if (ehDono(user)) return true;
   if (escopo === 'rede') return false;
   if (escopo === 'unidade') return temEspecial(permissoesNaUnidade(user.id, alvo), 'gerenciar_equipe');
@@ -122,7 +139,7 @@ export function gerencia(user, escopo, alvo) {
 
 /** Pessoas que estão no escopo (para convidar e para saber quem leu o mural). */
 export function pessoasDoEscopo(escopo, alvo) {
-  const todas = redeDb.prepare('SELECT id, name, dono FROM auth_users ORDER BY name').all();
+  const todas = redeDb.prepare('SELECT id, name, dono FROM auth_users WHERE conta_id = ? ORDER BY name').all(contaDoEscopo(escopo, alvo) || '-');
   return todas.filter((p) => {
     if (p.dono) return true;
     const delas = unidadesPermitidas(p);
@@ -134,7 +151,7 @@ export function pessoasDoEscopo(escopo, alvo) {
 
 function validarEscopo(a, escopo, alvo) {
   if (!['unidade', 'empresa', 'rede'].includes(escopo)) throw erro(400, 'Escolha: unidade, empresa ou rede.');
-  if (escopo === 'rede') return '';
+  if (escopo === 'rede') return alvoDaRede(a.conta);
   if (escopo === 'unidade' && !unidade(alvo)) throw erro(404, 'Unidade não encontrada.');
   if (escopo === 'empresa' && !empresaAtiva(alvo)) throw erro(404, 'Empresa não encontrada.');
   if (!enxerga(a, escopo, alvo)) throw erro(403, 'Você não faz parte daí.');

@@ -3,9 +3,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { getSetting, uid } from './db.mjs';
+import { pastaDeAudio, AUDIO_DA_PRINCIPAL } from './pasta-de-audio.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const AUDIO_DIR = path.resolve(__dirname, '..', 'data', 'audio');
+/** Pasta antiga, única (hoje só a da unidade principal). Cada unidade grava na sua: pastaDeAudio(). */
+export const AUDIO_DIR = AUDIO_DA_PRINCIPAL;
 fs.mkdirSync(AUDIO_DIR, { recursive: true });
 
 export const BUILTIN_VOICES = [
@@ -98,7 +100,7 @@ async function synthesizeBuiltin(text, voiceId) {
   const buf = Buffer.concat(chunks);
   if (buf.length < 100) throw new Error('Áudio gerado vazio.');
   const file = `${uid('aud')}.mp3`;
-  const full = path.join(AUDIO_DIR, file);
+  const full = path.join(pastaDeAudio(), file);
   fs.writeFileSync(full, buf);
   return { ok: true, provider: 'neural-hd', audioUrl: `/api/audio/${file}`, filePath: full, voice };
 }
@@ -128,7 +130,7 @@ export async function synthesizeSpeech({ text, voiceId }) {
       if (res.ok) {
         const buf = Buffer.from(await res.arrayBuffer());
         const file = `${uid('aud')}.mp3`;
-        const full = path.join(AUDIO_DIR, file);
+        const full = path.join(pastaDeAudio(), file);
         fs.writeFileSync(full, buf);
         return { ok: true, provider: 'elevenlabs', audioUrl: `/api/audio/${file}`, filePath: full, voice: vid };
       }
@@ -148,7 +150,7 @@ export async function synthesizeSpeech({ text, voiceId }) {
       if (res.ok) {
         const buf = Buffer.from(await res.arrayBuffer());
         const file = `${uid('aud')}.mp3`;
-        const full = path.join(AUDIO_DIR, file);
+        const full = path.join(pastaDeAudio(), file);
         fs.writeFileSync(full, buf);
         return { ok: true, provider: 'voicestudio', audioUrl: `/api/audio/${file}`, filePath: full, voice: chosenVoice };
       }
@@ -171,7 +173,7 @@ export async function synthesizeSpeech({ text, voiceId }) {
       if (res.ok) {
         const buf = Buffer.from(await res.arrayBuffer());
         const file = `${uid('aud')}.mp3`;
-        const full = path.join(AUDIO_DIR, file);
+        const full = path.join(pastaDeAudio(), file);
         fs.writeFileSync(full, buf);
         return { ok: true, provider: 'openai-tts', audioUrl: `/api/audio/${file}`, filePath: full, voice: chosenVoice };
       }

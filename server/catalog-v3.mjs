@@ -1,5 +1,5 @@
 // ============================================================================
-// ZapFlow OS — Catálogo 3.0 | Produtos, Serviços, Composição, Estoque,
+// Grownow — Catálogo 3.0 | Produtos, Serviços, Composição, Estoque,
 // Fornecedores, Reposição Inteligente, Compras e Automação Operacional.
 // Agnóstico a segmento: funciona de loja online a serviços, agro ou food.
 // ============================================================================

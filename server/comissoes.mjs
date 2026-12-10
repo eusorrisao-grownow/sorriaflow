@@ -9,7 +9,7 @@
 //   (desconta da próxima). Nada some (P6).
 // - Pagar a comissão marca como paga e lança a despesa no Financeiro (categoria Comissões).
 import { db, uid, localDate, aoAbrirUnidade } from './db.mjs';
-import { redeDb, ehDono } from './rede.mjs';
+import { redeDb, ehDono, contaAtual, contaDoUsuario, mesmaConta } from './rede.mjs';
 import { permissoesNaUnidade, pode, temEspecial } from './permissoes.mjs';
 import { podeMexerNaPessoa } from './equipe-routes.mjs';
 import { lerAjuste } from './ajustes.mjs';
@@ -240,8 +240,8 @@ export function registerComissoesRoutes(app) {
         meuPct: meu,
         equipe: gestor
           ? redeDb
-              .prepare('SELECT id, name FROM auth_users WHERE ativo = 1 ORDER BY name')
-              .all()
+              .prepare('SELECT id, name FROM auth_users WHERE ativo = 1 AND conta_id = ? ORDER BY name')
+              .all(contaAtual())
               .filter((u) => podeDefinirDe(req, u.id) || u.id === req.authUser?.id)
               .map((u) => ({ id: u.id, nome: u.name, ...pctDaPessoa(u.id), podeMudar: podeDefinirDe(req, u.id) }))
           : [],
@@ -253,6 +253,8 @@ export function registerComissoesRoutes(app) {
   // O percentual vale na rede inteira: quem define precisa gerenciar a pessoa em todas as
   // unidades dela e estar acima. Ninguém define o próprio, e o do dono só o dono.
   const podeDefinirDe = (req, id) => {
+    // Pessoa de outra conta: ninguém daqui define nada dela.
+    if (req.authType === 'session' ? !mesmaConta(req.authUser, String(id || '')) : contaDoUsuario(String(id || '')) !== contaAtual()) return false;
     if (req.authType !== 'session' || ehDono(req.authUser)) return true;
     const alvo = redeDb.prepare('SELECT id, dono FROM auth_users WHERE id = ?').get(String(id || ''));
     // Unidades onde quem define é gestor de comissão (financeiro ou gerencia a equipe).

@@ -87,7 +87,7 @@ export function BackupUnidade() {
         <input
           ref={input}
           type="file"
-          accept=".zapflow-backup,application/gzip"
+          accept=".grownow-backup,.zapflow-backup,application/gzip"
           hidden
           onChange={(e) => {
             setArquivo(e.target.files?.[0] || null);

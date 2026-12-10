@@ -1,19 +1,19 @@
-# Termos de Uso do ZapFlow OS
+# Termos de Uso do Grownow
 
 Última atualização: 2 de dezembro de 2026
 
-O ZapFlow OS é um CRM para WhatsApp de código aberto, distribuído sob a [licença MIT](./LICENSE). Ele roda na sua máquina ou no seu servidor. Ao instalar ou usar o ZapFlow, você concorda com estes termos.
+O Grownow é um CRM para WhatsApp de código aberto, distribuído sob a [licença MIT](./LICENSE). Ele roda na sua máquina ou no seu servidor. Ao instalar ou usar o Grownow, você concorda com estes termos.
 
-## 1. O que o ZapFlow é
+## 1. O que o Grownow é
 
 - Um software que **você** instala e opera. O autor não hospeda a sua instalação, não tem acesso ao seu banco de dados e não recebe as suas conversas, contatos ou chaves.
 - É fornecido **"no estado em que se encontra"**, sem garantia de funcionamento contínuo, de resultado comercial ou de adequação a um uso específico (veja a licença MIT).
 
 ## 2. Quem responde pelo quê
 
-Você, como quem instala e opera o ZapFlow, é o responsável por:
+Você, como quem instala e opera o Grownow, é o responsável por:
 
-- **Dados dos seus clientes.** Pela LGPD (Lei 13.709/2018) você é o *controlador* dos dados pessoais que guardar no ZapFlow: nome, telefone, conversas, áudios, fotos e histórico. Cabe a você ter base legal para tratá-los, atender pedidos de acesso e exclusão e protegê-los.
+- **Dados dos seus clientes.** Pela LGPD (Lei 13.709/2018) você é o *controlador* dos dados pessoais que guardar no Grownow: nome, telefone, conversas, áudios, fotos e histórico. Cabe a você ter base legal para tratá-los, atender pedidos de acesso e exclusão e protegê-los.
 - **Segurança da instalação.** Senha forte, backup da pasta `data/`, servidor atualizado e não expor a instalação sem HTTPS. A pasta `data/` guarda a sessão do WhatsApp, o banco e a chave de criptografia: não a publique.
 - **Credenciais de terceiros.** Chaves de IA, Meta, Google, Pix e outras são suas e ficam sob a sua guarda.
 
@@ -25,7 +25,7 @@ Você, como quem instala e opera o ZapFlow, é o responsável por:
 
 ## 4. Uso proibido
 
-Não use o ZapFlow para:
+Não use o Grownow para:
 
 - spam, disparo para listas compradas ou contatos sem consentimento;
 - golpe, phishing, falsa identidade ou cobrança indevida;
@@ -35,22 +35,22 @@ Não use o ZapFlow para:
 
 ## 5. Inteligência artificial (BYOK)
 
-- O ZapFlow usa a **sua própria chave** do provedor de IA (Claude, OpenAI, Gemini, Grok, DeepSeek, OpenRouter ou Ollama local).
+- O Grownow usa a **sua própria chave** do provedor de IA (Claude, OpenAI, Gemini, Grok, DeepSeek, OpenRouter ou Ollama local).
 - Quando a IA está ligada, o texto das conversas necessário para gerar a resposta é **enviado ao provedor escolhido**, sob os termos e a política de privacidade dele.
 - O custo de uso da IA é cobrado pelo provedor diretamente a você.
 - Respostas de IA podem conter erros. Revise o que for sensível: preço, prazo, saúde, jurídico e financeiro.
 
 ## 6. Pagamentos e Pix
 
-O ZapFlow gera cobranças Pix com a chave que você informar. Ele **não** processa, intermedeia nem guarda dinheiro, e não confirma pagamentos sozinho. Confira sempre no seu banco.
+O Grownow gera cobranças Pix com a chave que você informar. Ele **não** processa, intermedeia nem guarda dinheiro, e não confirma pagamentos sozinho. Confira sempre no seu banco.
 
 ## 7. Integrações de terceiros
 
-Google Agenda/Meet, Meta, provedores de IA e APIs públicas têm termos próprios, podem mudar ou sair do ar sem aviso, e não são controlados pelo autor do ZapFlow.
+Google Agenda/Meet, Meta, provedores de IA e APIs públicas têm termos próprios, podem mudar ou sair do ar sem aviso, e não são controlados pelo autor do Grownow.
 
 ## 8. Limitação de responsabilidade
 
-Na extensão permitida pela lei, o autor e os contribuidores **não respondem** por perdas de dados, bloqueio de números, multas, lucros cessantes, custos de API ou qualquer dano decorrente do uso ou da impossibilidade de uso do ZapFlow.
+Na extensão permitida pela lei, o autor e os contribuidores **não respondem** por perdas de dados, bloqueio de números, multas, lucros cessantes, custos de API ou qualquer dano decorrente do uso ou da impossibilidade de uso do Grownow.
 
 ## 9. Mudanças
 
@@ -58,8 +58,8 @@ Estes termos podem ser atualizados junto com o projeto. A versão em vigor é a 
 
 ## 10. Contato
 
-Dúvidas: [@mongarde_ no X](https://x.com/mongarde_) ou no [grupo do WhatsApp](https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV).
+Dúvidas: fale com quem forneceu a sua instalação do Grownow.
 
 ---
 
-*Este texto é um modelo para projetos de código aberto e não substitui orientação jurídica. Se você vai operar o ZapFlow comercialmente com dados de clientes, consulte um advogado.*
+*Este texto é um modelo para projetos de código aberto e não substitui orientação jurídica. Se você vai operar o Grownow comercialmente com dados de clientes, consulte um advogado.*

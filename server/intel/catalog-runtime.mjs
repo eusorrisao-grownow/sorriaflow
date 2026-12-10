@@ -10,7 +10,7 @@ import { getDecryptedConnectionConfig } from '../garimpo-system.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AUDIT_REPORT_PATH = path.resolve(__dirname, '..', '..', 'data', 'api-audit-report.json');
-const UA = 'ZapFlowOS/1.0 Consulta (+https://zapflow.local)';
+const UA = 'Grownow/1.0 Consulta (+https://grownow.local)';
 
 let _auditCache = { mtimeMs: 0, byId: new Map(), summary: null, checkedAt: null };
 

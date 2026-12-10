@@ -10,7 +10,7 @@
 //   com mensagem pronta. Vêm do modelo do processo (ao concluir), do item recorrente do catálogo
 //   e dos contratos perto do fim (renovação com reajuste pelo índice do contrato).
 import { db, uid, localDate, naUnidade, unidadeAtualId, aoAbrirUnidade } from './db.mjs';
-import { redeDb, ehDono, idsDasUnidadesAtivas } from './rede.mjs';
+import { redeDb, ehDono, idsDasUnidadesAtivas, contaDaUnidade } from './rede.mjs';
 import { registrarEvento, autorDaRequisicao, aoRegistrarEvento, ligar } from './rastro.mjs';
 import { permissoesNaUnidade, pode, temEspecial } from './permissoes.mjs';
 import { lerAjuste } from './ajustes.mjs';
@@ -80,14 +80,14 @@ const parse = (t, p) => {
     return p;
   }
 };
-const SISTEMA = { autorNome: 'ZapFlow', origem: 'sistema' };
+const SISTEMA = { autorNome: 'Grownow', origem: 'sistema' };
 
 // ── vendedores ───────────────────────────────────────────────────────────
 /** Quem pode ser dono de cliente nesta unidade: quem vê clientes. */
 export function vendedores(unidadeId = unidadeAtualId()) {
   return redeDb
-    .prepare('SELECT id, name, dono FROM auth_users WHERE ativo = 1 ORDER BY name')
-    .all()
+    .prepare('SELECT id, name, dono FROM auth_users WHERE ativo = 1 AND conta_id = ? ORDER BY name')
+    .all(contaDaUnidade(unidadeId))
     .filter((u) => u.dono || pode(permissoesNaUnidade(u.id, unidadeId), 'clientes', 'ver'))
     .map((u) => ({ id: u.id, nome: u.name }));
 }

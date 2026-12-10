@@ -1,5 +1,5 @@
 // Roda antes do `npm install` / `npm ci` (preinstall).
-// O ZapFlow usa o SQLite embutido do Node (node:sqlite), que só funciona sem flag a partir do Node 22.13.
+// O Grownow usa o SQLite embutido do Node (node:sqlite), que só funciona sem flag a partir do Node 22.13.
 // Escrito sem sintaxe moderna de propósito: precisa rodar até em Node antigo para conseguir avisar.
 'use strict';
 
@@ -26,14 +26,14 @@ function main() {
   var windows = process.platform === 'win32';
   var linhas = [
     '',
-    '  ✖ Node.js ' + atual + ' é antigo demais para o ZapFlow.',
+    '  ✖ Node.js ' + atual + ' é antigo demais para o Grownow.',
     '    Precisa do Node.js ' + MINIMO.join('.') + ' ou mais novo (recomendado: a versão LTS).',
     '',
     '    Como resolver:',
     windows
-      ? '    • Rode o instalador do ZapFlow: powershell -ExecutionPolicy Bypass -File instalar.ps1'
-      : '    • Rode o instalador do ZapFlow: ./instalar.sh',
-    '      Ele atualiza o Node sozinho e depois instala o ZapFlow.',
+      ? '    • Rode o instalador do Grownow: powershell -ExecutionPolicy Bypass -File instalar.ps1'
+      : '    • Rode o instalador do Grownow: ./instalar.sh',
+    '      Ele atualiza o Node sozinho e depois instala o Grownow.',
     '    • Ou baixe o Node LTS em https://nodejs.org, feche e abra o terminal, e rode de novo.',
     '',
   ];

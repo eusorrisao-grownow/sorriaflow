@@ -1,5 +1,5 @@
 /**
- * ZapFlow Rastreamento 3.0 — Adaptadores de Plataformas de Mídia Paga & Sync
+ * Grownow Rastreamento 3.0 — Adaptadores de Plataformas de Mídia Paga & Sync
  * Declara capacidades explícitas por provedor, lê credenciais cifradas do cofre (garimpo-system),
  * nunca simula conexões funcionais e registra sync_runs recuperáveis.
  */

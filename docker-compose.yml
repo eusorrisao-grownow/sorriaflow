@@ -1,18 +1,18 @@
-# ZapFlow OS com Docker Compose.
+# Grownow com Docker Compose.
 # Pensado para Dokploy e Coolify: o painel cuida do domínio e do HTTPS, o compose só sobe o app.
 # Rodando direto numa máquina (sem painel)? Descomente o bloco "ports" abaixo.
 #
 # Variáveis: copie .env.example para .env ou preencha no painel (aba Environment).
 
 services:
-  zapflow:
+  grownow:
     build: .
-    image: zapflow:local
+    image: grownow:local
     restart: unless-stopped
     environment:
       # Endereço público com https, sem barra no final. Usado nos links enviados aos clientes.
       APP_URL: ${APP_URL:-}
-      # Fuso do container (logs e horários do sistema). O ZapFlow já calcula agenda e financeiro em Brasília.
+      # Fuso do container (logs e horários do sistema). O Grownow já calcula agenda e financeiro em Brasília.
       TZ: ${TZ:-America/Sao_Paulo}
       # Só se o proxy estiver fora da máquina ou da rede do Docker (IP, faixa ou número de saltos).
       TRUST_PROXY: ${TRUST_PROXY:-loopback, linklocal, uniquelocal}
@@ -20,6 +20,39 @@ services:
       GOOGLE_CALENDAR_CLIENT_ID: ${GOOGLE_CALENDAR_CLIENT_ID:-}
       GOOGLE_CALENDAR_CLIENT_SECRET: ${GOOGLE_CALENDAR_CLIENT_SECRET:-}
       GOOGLE_CALENDAR_REDIRECT_URI: ${GOOGLE_CALENDAR_REDIRECT_URI:-}
+      # Modo SaaS (vários clientes se cadastrando sozinhos). Deixe vazio para instalação própria.
+      SAAS: ${SAAS:-}
+      SAAS_DIAS_TESTE: ${SAAS_DIAS_TESTE:-7}
+      PRODUTO_NOME: ${PRODUTO_NOME:-Grownow}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+      # Cobrança (Mercado Pago). Notificações em https://SEU-DOMINIO/api/billing/mercadopago
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
+      SAAS_DIAS_TOLERANCIA: ${SAAS_DIAS_TOLERANCIA:-5}
+      SAAS_PLANOS: ${SAAS_PLANOS:-}
+      SAAS_PLANO_TESTE: ${SAAS_PLANO_TESTE:-}
+      SAAS_LIMITE_API_CONTA: ${SAAS_LIMITE_API_CONTA:-1200}
+      # Empresa responsável (termos e privacidade em /termos e /privacidade).
+      EMPRESA_NOME: ${EMPRESA_NOME:-}
+      EMPRESA_CNPJ: ${EMPRESA_CNPJ:-}
+      EMPRESA_EMAIL: ${EMPRESA_EMAIL:-}
+      EMPRESA_CIDADE: ${EMPRESA_CIDADE:-}
+      SAAS_DIAS_RETENCAO: ${SAAS_DIAS_RETENCAO:-90}
+      SAAS_DIAS_AVISO_EXCLUSAO: ${SAAS_DIAS_AVISO_EXCLUSAO:-7}
+      SAAS_EXCLUSAO_AUTOMATICA: ${SAAS_EXCLUSAO_AUTOMATICA:-1}
+      # Backup diário (no SaaS, ligado por padrão) e envio para armazenamento compatível com S3.
+      BACKUP_DIARIO: ${BACKUP_DIARIO:-}
+      BACKUP_HORA: ${BACKUP_HORA:-3}
+      BACKUP_DIAS: ${BACKUP_DIAS:-7}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGIAO: ${BACKUP_S3_REGIAO:-auto}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_CHAVE: ${BACKUP_S3_CHAVE:-}
+      BACKUP_S3_SEGREDO: ${BACKUP_S3_SEGREDO:-}
+      BACKUP_SENHA: ${BACKUP_SENHA:-}
     # A porta fica visível só para o proxy do painel. Não publique na internet sem HTTPS.
     expose:
       - "4180"
@@ -27,8 +60,8 @@ services:
     #   - "127.0.0.1:4180:4180"
     volumes:
       # Banco, chave de criptografia, sessão do WhatsApp, uploads e áudios. Sem isso, tudo some no redeploy.
-      - zapflow-data:/app/data
+      - grownow-data:/app/data
     stop_grace_period: 30s
 
 volumes:
-  zapflow-data:
+  grownow-data:

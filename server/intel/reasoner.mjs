@@ -720,7 +720,7 @@ async function planWithLlm(question, context, interp, aiConfig, fetchImpl = fetc
   // nunca roda sozinha a partir do que o modelo decidiu.
   const defs = listToolDefs().filter(t => !t.sensitive && (t.permissions || ['read']).every((p) => p === 'read') && !['list_public_apis','call_public_api'].includes(t.name));
   const catalog = defs.map((t) => `- ${t.name}: ${t.description}`).join('\n');
-  const sys = `Você é o planejador da Consulta ZapFlow. Responda APENAS JSON válido:
+  const sys = `Você é o planejador da Consulta Grownow. Responda APENAS JSON válido:
 {"steps":[{"tool":"nome","args":{...}}]}
 Tools:
 ${catalog}
@@ -795,7 +795,7 @@ async function synthesizeWithLlm(question, baseOut, traces, context, aiConfig, m
     .join('\n');
 
   const sys = [
-    'Você é a Consulta do ZapFlow OS — um copiloto operacional conectado diretamente ao CRM, Financeiro, Rastreamento, Catálogo, Agenda e APIs públicas.',
+    'Você é a Consulta do Grownow — um copiloto operacional conectado diretamente ao CRM, Financeiro, Rastreamento, Catálogo, Agenda e APIs públicas.',
     'REGRAS INVIOLÁVEIS:',
     '1. Responda em português do Brasil, de forma direta, clara, analítica e natural, sem rodeios nem meta-fala.',
     '2. Use EXCLUSIVAMENTE os fatos, números, nomes e resultados presentes nas evidências das ferramentas abaixo.',
@@ -810,7 +810,7 @@ async function synthesizeWithLlm(question, baseOut, traces, context, aiConfig, m
     'Resumo determinístico local (referência fiel):',
     String(baseOut.answer || '').slice(0, 1800),
     '',
-    'Evidências coletadas das ferramentas do ZapFlow:',
+    'Evidências coletadas das ferramentas do Grownow:',
     traceDigest || '(nenhuma ferramenta retornou dados extras)'
   );
 

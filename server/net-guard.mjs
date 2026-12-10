@@ -1,5 +1,5 @@
 // Porteiro das requisições que o servidor faz para endereços vindos de fora (mensagem de cliente,
-// ferramenta, link colado): impede que alguém use o ZapFlow para alcançar a rede interna (SSRF):
+// ferramenta, link colado): impede que alguém use o Grownow para alcançar a rede interna (SSRF):
 // o próprio computador, roteador, outros serviços da VPS e os metadados da nuvem (169.254.169.254).
 //
 // Como protege:

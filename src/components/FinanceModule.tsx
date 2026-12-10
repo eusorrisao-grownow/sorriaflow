@@ -247,7 +247,7 @@ export function FinanceModule({
 
   const [pixCfg, setPixCfg] = useState({
     key: bootstrapData?.pixConfig?.key || '',
-    merchantName: bootstrapData?.pixConfig?.merchantName || 'ZAPFLOW',
+    merchantName: bootstrapData?.pixConfig?.merchantName || 'GROWNOW',
     city: bootstrapData?.pixConfig?.city || 'SAO PAULO',
   });
   const [pixChargeForm, setPixChargeForm] = useState({ amount: '', description: '', contact_id: '', due_date: new Date().toISOString().slice(0, 10) });
@@ -319,7 +319,7 @@ export function FinanceModule({
     if (bootstrapData?.pixConfig) {
       setPixCfg({
         key: bootstrapData.pixConfig.key || '',
-        merchantName: bootstrapData.pixConfig.merchantName || 'ZAPFLOW',
+        merchantName: bootstrapData.pixConfig.merchantName || 'GROWNOW',
         city: bootstrapData.pixConfig.city || 'SAO PAULO',
       });
     }
@@ -1911,7 +1911,7 @@ export function FinanceModule({
               <div>
                 <span className="proposal-kicker">REVISÃO DE FECHAMENTO · ÚLTIMOS {days} DIAS</span>
                 <h3>Relatório Financeiro Gerencial</h3>
-                <p>Emitido em {fmtDate(ov?.asOf)} · {bootstrapData?.workspaceProfile?.businessName || 'ZapFlow OS'}</p>
+                <p>Emitido em {fmtDate(ov?.asOf)} · {bootstrapData?.workspaceProfile?.businessName || 'Grownow'}</p>
               </div>
               <button type="button" className="btn btn-acao" onClick={openExecutiveReport}>
                 <Printer size={14} /> Exportar PDF A4

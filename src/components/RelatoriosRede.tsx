@@ -63,7 +63,7 @@ function baixarCsv(linhas: Linha[], meses: string[]) {
   const blob = new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `zapflow-relatorio-${meses[0]}-a-${meses[meses.length - 1]}.csv`;
+  a.download = `grownow-relatorio-${meses[0]}-a-${meses[meses.length - 1]}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();

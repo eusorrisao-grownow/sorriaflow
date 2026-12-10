@@ -443,7 +443,7 @@ await test('3.7 Sincronização bidirecional importa evento externo, aplica edi�
   assert.equal(s3.updated, 1);
   assert.equal(db.prepare("SELECT title FROM meetings WHERE google_event_id = 'gcal_ext_99'").get().title, 'Reunião editada no Google');
 
-  // Cancela no ZapFlow -> reflete no Google Calendar e na base
+  // Cancela no Grownow -> reflete no Google Calendar e na base
   const can = await cancelMeeting(gMeetId, { reason: 'Cliente pediu nova data', sendNotification: false });
   assert.equal(can.ok, true);
   assert.equal(can.meeting.status, 'canceled');

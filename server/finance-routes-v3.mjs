@@ -1,5 +1,5 @@
 /**
- * ZapFlow Financeiro 3.0 — Rotas HTTP (/api/finance/v3/*)
+ * Grownow Financeiro 3.0 — Rotas HTTP (/api/finance/v3/*)
  */
 import { db, getSetting, localDate, uid } from './db.mjs';
 import { generatePixCharge } from './pix.mjs';
@@ -214,7 +214,7 @@ export function registerFinanceV3Routes(app) {
 
   app.post('/api/finance/v3/pix-charges', async (req, res) => {
     const b = req.body || {};
-    const pixCfg = getSetting('pix_config', { key: '', merchantName: 'ZAPFLOW', city: 'SAO PAULO' });
+    const pixCfg = getSetting('pix_config', { key: '', merchantName: 'GROWNOW', city: 'SAO PAULO' });
     const key = String(b.pix_key || pixCfg.key || '').trim();
     const amount = Number(b.amount || 0);
     if (!key) return res.status(400).json({ ok: false, error: 'Configure sua chave Pix primeiro.' });
@@ -223,11 +223,11 @@ export function registerFinanceV3Routes(app) {
     const id = uid('pixc');
     const pix = await generatePixCharge({
       key,
-      merchantName: pixCfg.merchantName || 'ZAPFLOW',
+      merchantName: pixCfg.merchantName || 'GROWNOW',
       city: pixCfg.city || 'SAO PAULO',
       amount,
       txid: id, // o mesmo id da cobrança, sem "_": dá para achar no extrato
-      description: b.description || 'Cobrança ZapFlow',
+      description: b.description || 'Cobrança Grownow',
     });
     if (!pix.ok) return res.status(400).json(pix);
 

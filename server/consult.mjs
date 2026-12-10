@@ -350,7 +350,7 @@ async function runWhoIs(subjectRaw) {
         known.tags?.length ? `Tags: ${known.tags.join(' · ')}` : null
       )
     );
-    sources.push({ name: 'Base local ZapFlow', note: 'marca conhecida' });
+    sources.push({ name: 'Base local Grownow', note: 'marca conhecida' });
   }
 
   let products = [];
@@ -528,7 +528,7 @@ async function runWhoIs(subjectRaw) {
   };
 }
 
-const UA = 'ZapFlowOS/1.0 Consulta (+https://zapflow.local)';
+const UA = 'Grownow/1.0 Consulta (+https://grownow.local)';
 
 async function hitCatalog(id, input = '') {
   const tool = PUBLIC_API_CATALOG.find((c) => c.id === id);
@@ -1908,7 +1908,7 @@ export async function consultQuery(question, context = null) {
         matches: enrichMatchesWithContext(context.matches),
         actions: context.actions || [],
         data: { ...(context.data || {}), client: ctx },
-        sources: [{ name: 'CRM ZapFlow', note: 'sqlite' }],
+        sources: [{ name: 'CRM Grownow', note: 'sqlite' }],
         question: q,
         corrected: Boolean(corrected),
       });
@@ -2157,7 +2157,7 @@ export async function consultQuery(question, context = null) {
           'Tenta nome do lead, “leads sem resposta”, “visão geral do funil” ou “diagnóstico do CRM”.'
         ),
         intent: 'crm_miss',
-        sources: [{ name: 'CRM ZapFlow', note: 'sem match' }],
+        sources: [{ name: 'CRM Grownow', note: 'sem match' }],
         question: q,
         corrected: Boolean(corrected),
       });

@@ -1,7 +1,7 @@
 // Transferir a demanda de um cliente para outra unidade da mesma empresa (V2, Fase 2).
 //
 // Decisão do Matheus: "se for mais perto do cliente pode transferir a demanda".
-// - O ZapFlow sugere a unidade mais perto (pelo mapa), mas quem transfere escolhe qualquer uma da empresa.
+// - O Grownow sugere a unidade mais perto (pelo mapa), mas quem transfere escolhe qualquer uma da empresa.
 // - A unidade de destino recebe o cliente com os dados, as notas internas e (se o ajuste deixar) a conversa.
 //   Se ela já tem esse telefone, junta no cliente que já existe, sem duplicar.
 // - Nada some na origem: o cliente fica lá marcado "transferido", com o histórico e os contratos/processos
@@ -9,7 +9,7 @@
 // - Motivo obrigatório; vira evento nas duas linhas do tempo e aviso na unidade de destino.
 // - Pode ou não pode transferir é ajuste (transferencia.permitida), que a empresa pode travar.
 import { db, uid, unidadeAtualId, naUnidade } from './db.mjs';
-import { redeDb, ehDono } from './rede.mjs';
+import { redeDb, ehDono, contaDaUnidade } from './rede.mjs';
 import { lerAjuste } from './ajustes.mjs';
 import { registrarEvento, autorDaRequisicao } from './rastro.mjs';
 import { localizar, pontoDaUnidade } from './mapa.mjs';
@@ -54,15 +54,15 @@ function lerCliente(id) {
   return { ...c };
 }
 
-/** Para onde dá para mandar: unidades ativas da mesma empresa (o dono vê as de todas), da mais perto para a mais longe. */
+/** Para onde dá para mandar: unidades ativas da mesma empresa (o dono vê as de todas as empresas da conta), da mais perto para a mais longe. */
 export function opcoesDeTransferencia(clienteId, user) {
   const c = lerCliente(clienteId);
   const origem = unidade(unidadeAtualId());
   const dono = user ? ehDono(user) : true;
   const local = localizar(c);
   const unidades = redeDb
-    .prepare("SELECT u.*, e.nome empresa_nome FROM rede_unidades u JOIN rede_empresas e ON e.id = u.empresa_id WHERE u.status = 'ativa' AND e.status = 'ativa' AND u.id != ?")
-    .all(origem.id)
+    .prepare("SELECT u.*, e.nome empresa_nome FROM rede_unidades u JOIN rede_empresas e ON e.id = u.empresa_id WHERE u.status = 'ativa' AND e.status = 'ativa' AND u.id != ? AND e.conta_id = ?")
+    .all(origem.id, contaDaUnidade(origem.id))
     .filter((u) => dono || u.empresa_id === origem.empresa_id)
     .map((u) => {
       const ponto = pontoDaUnidade(u);
@@ -93,7 +93,8 @@ export function transferirCliente(clienteId, { unidadeId, motivo }, req) {
   if (c.transferido_para) throw erro(409, `Este cliente já foi transferido para ${c.transferido_para_nome}.`);
   const origem = unidade(unidadeAtualId());
   const destino = unidade(String(unidadeId || ''));
-  if (!destino || destino.status !== 'ativa') throw erro(404, 'Unidade de destino não encontrada.');
+  // Cliente nunca sai da conta: unidade de outra conta é como se não existisse.
+  if (!destino || destino.status !== 'ativa' || contaDaUnidade(destino.id) !== contaDaUnidade(origem.id)) throw erro(404, 'Unidade de destino não encontrada.');
   if (destino.id === origem.id) throw erro(400, 'O cliente já está nesta unidade.');
   const dono = req?.authType !== 'session' || ehDono(req?.authUser);
   if (destino.empresa_id !== origem.empresa_id && !dono) throw erro(403, 'Só o dono transfere entre empresas diferentes.');

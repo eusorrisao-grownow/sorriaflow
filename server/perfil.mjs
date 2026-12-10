@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { redeDb, ehDono } from './rede.mjs';
+import { redeDb, ehDono, contaDoUsuario } from './rede.mjs';
 import { AVATARS_DIR, MAX_AVATAR_BYTES, detectImageTypeFromMagic } from './garimpo-system.mjs';
 import { permissoesNaUnidade, lerCargo } from './permissoes.mjs';
 import { conferirSenhaDaPessoa } from './auth-security.mjs';
@@ -35,10 +35,11 @@ function garantir(userId) {
 }
 
 /** Foto de cada pessoa (para avatares da equipe, chat, mesa…). */
-export function fotosDasPessoas() {
+export function fotosDasPessoas(contaId) {
+  // Só a equipe da mesma conta (no SaaS, as outras contas são outros clientes).
   return redeDb
-    .prepare('SELECT p.user_id id, u.name nome, p.foto FROM rede_perfis p JOIN auth_users u ON u.id = p.user_id WHERE p.foto IS NOT NULL AND u.ativo = 1')
-    .all();
+    .prepare('SELECT p.user_id id, u.name nome, p.foto FROM rede_perfis p JOIN auth_users u ON u.id = p.user_id WHERE p.foto IS NOT NULL AND u.ativo = 1 AND u.conta_id IS ?')
+    .all(contaId ?? null);
 }
 
 export function fotoDe(userId) {
@@ -169,6 +170,6 @@ export function registerPerfilRoutes(app) {
   // Fotos da equipe (id → url), para os avatares de todo lado.
   app.get('/api/perfil/fotos', (req, res) => {
     if (!so(req, res)) return;
-    res.json({ ok: true, fotos: fotosDasPessoas() });
+    res.json({ ok: true, fotos: fotosDasPessoas(contaDoUsuario(req.authUser)) });
   });
 }

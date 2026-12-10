@@ -1,4 +1,4 @@
-// Chat interno: a equipe da rede conversando dentro do ZapFlow, sem WhatsApp.
+// Chat interno: a equipe da rede conversando dentro do Grownow, sem WhatsApp.
 // Salas da unidade, da empresa, recados do dono, unidade com unidade,
 // empresa com empresa e conversa direta entre duas pessoas.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -375,8 +375,8 @@ export function ChatInterno({ className = '', soDaUnidade = false }: { className
                 <strong>{sala.titulo}</strong>
                 <small>{sala.sub}</small>
               </span>
-              <span className="chat-cadeado" title="As mensagens ficam guardadas cifradas no servidor do ZapFlow e só quem participa da conversa lê. Nada passa pelo WhatsApp.">
-                <Lock size={13} aria-hidden /> Só no ZapFlow
+              <span className="chat-cadeado" title="As mensagens ficam guardadas cifradas no servidor do Grownow e só quem participa da conversa lê. Nada passa pelo WhatsApp.">
+                <Lock size={13} aria-hidden /> Só no Grownow
               </span>
             </header>
 
@@ -472,7 +472,7 @@ export function ChatInterno({ className = '', soDaUnidade = false }: { className
               <Lock size={26} />
             </span>
             <strong>Chat da equipe</strong>
-            <p>Converse com a sua unidade, com a empresa, com outras unidades e com o dono. Fica tudo no ZapFlow, cifrado, sem passar pelo WhatsApp.</p>
+            <p>Converse com a sua unidade, com a empresa, com outras unidades e com o dono. Fica tudo no Grownow, cifrado, sem passar pelo WhatsApp.</p>
           </div>
         )}
       </section>

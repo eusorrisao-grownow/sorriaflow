@@ -47,7 +47,7 @@ export const PUBLIC_API_CATALOG = [
     bodyTemplate: '{"size":2,"query":{"match_all":{}}}',
     sampleInput: '',
     stable: false,
-    description: 'API oficial do CNJ — instável: costuma dar timeout ou HTTP 429 (limite de taxa). Não é bug do ZapFlow.',
+    description: 'API oficial do CNJ — instável: costuma dar timeout ou HTTP 429 (limite de taxa). Não é bug do Grownow.',
   },
   {
     id: 'cat_datajud_trf1',
@@ -405,7 +405,7 @@ export const PUBLIC_API_CATALOG = [
     category: 'Automação',
     method: 'POST',
     url: 'https://httpbin.org/post',
-    bodyTemplate: '{"evento":"zapflow_teste","payload":"{{input}}"}',
+    bodyTemplate: '{"evento":"grownow_teste","payload":"{{input}}"}',
     sampleInput: 'teste',
     stable: true,
     description: 'Demo ao vivo via httpbin.org. Ao conectar de verdade, troque a URL pelo seu webhook n8n/Make/ERP.',

@@ -95,7 +95,7 @@ export const AutoReplyPanel: React.FC<{ onClose: () => void; onToast?: (msg: str
               <Bot size={13} /> WhatsApp
             </span>
             <h2>Respostas automáticas</h2>
-            <p>O cliente manda mensagem e o ZapFlow responde na hora. Use {'{nome}'} para o primeiro nome.</p>
+            <p>O cliente manda mensagem e o Grownow responde na hora. Use {'{nome}'} para o primeiro nome.</p>
           </div>
           <button className="bento-arrow" type="button" onClick={onClose} aria-label="Fechar">
             <X size={15} />

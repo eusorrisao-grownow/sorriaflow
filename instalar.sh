@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instalador do ZapFlow OS (macOS e Linux).
+# Instalador do Grownow (macOS e Linux).
 # 1. Confere o Node.js: se não tiver, instala; se for antigo, atualiza (via nvm, sem sudo).
 # 2. Instala as dependências e gera a interface.
 # Uso: ./instalar.sh
@@ -7,7 +7,7 @@ set -u
 
 MINIMO="22.13.0"
 NVM_VERSAO="v0.40.3"
-LOG="$(mktemp "${TMPDIR:-/tmp}/zapflow-instalar.XXXXXX")"
+LOG="$(mktemp "${TMPDIR:-/tmp}/grownow-instalar.XXXXXX")"
 
 verde() { printf '\033[32m%s\033[0m\n' "$1"; }
 amarelo() { printf '\033[33m%s\033[0m\n' "$1"; }
@@ -78,8 +78,8 @@ instalar_node() {
   amarelo "  Nos próximos terminais ele já vem certo. Se algum comando disser 'node: command not found', feche e abra o terminal."
 }
 
-cd "$(dirname "$0")" || falhou "Não achei a pasta do ZapFlow."
-printf '\033[1mZapFlow OS · instalador\033[0m\n'
+cd "$(dirname "$0")" || falhou "Não achei a pasta do Grownow."
+printf '\033[1mGrownow · instalador\033[0m\n'
 
 # ── 1. Node.js ─────────────────────────────────────────────
 passo "Conferindo o Node.js (precisa do $MINIMO ou mais novo)"
@@ -89,7 +89,7 @@ if command -v node >/dev/null 2>&1; then
   if versao_ok "$ATUAL"; then
     verde "✓ Node.js $ATUAL já está numa versão boa."
   else
-    amarelo "Seu Node.js é o $ATUAL, antigo para o ZapFlow. Vou atualizar."
+    amarelo "Seu Node.js é o $ATUAL, antigo para o Grownow. Vou atualizar."
     instalar_node "atualizar"
   fi
 else
@@ -109,5 +109,5 @@ npm run build >>"$LOG" 2>&1 || falhou "O build da interface falhou." "Rode ./ins
 verde "✓ Interface pronta."
 
 rm -f "$LOG"
-printf '\n\033[32m\033[1m✓ ZapFlow instalado.\033[0m\n'
+printf '\n\033[32m\033[1m✓ Grownow instalado.\033[0m\n'
 printf '  Para abrir: \033[1mnpm start\033[0m e acesse http://127.0.0.1:4180\n\n'

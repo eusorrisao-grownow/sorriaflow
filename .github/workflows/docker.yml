@@ -1,4 +1,4 @@
-# Monta a imagem Docker do ZapFlow, sobe o container e confere se o app responde.
+# Monta a imagem Docker do Grownow, sobe o container e confere se o app responde.
 name: Docker
 
 on:
@@ -17,12 +17,12 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Montar a imagem
-        run: docker build -t zapflow .
+        run: docker build -t grownow .
 
       - name: Subir o container
-        run: docker run -d --name zapflow -p 4180:4180 -v zapflow-data:/app/data zapflow
+        run: docker run -d --name grownow -p 4180:4180 -v grownow-data:/app/data grownow
 
-      - name: Conferir que o ZapFlow abre
+      - name: Conferir que o Grownow abre
         run: |
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:4180/api/auth/status; then echo; break; fi
@@ -34,27 +34,27 @@ jobs:
 
       - name: Dados vão para o volume
         run: |
-          docker exec zapflow ls -la /app/data
-          docker exec zapflow test -f /app/data/crm.sqlite
+          docker exec grownow ls -la /app/data
+          docker exec grownow test -f /app/data/crm.sqlite
           echo "banco criado em /app/data"
 
       - name: Sobrevive a reinício
         run: |
-          docker restart zapflow
+          docker restart grownow
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4180/api/auth/status >/dev/null && break; sleep 2; done
           curl -fsS http://127.0.0.1:4180/api/auth/status
 
       - name: Healthcheck do Docker
         run: |
           for i in $(seq 1 25); do
-            s=$(docker inspect -f '{{.State.Health.Status}}' zapflow)
+            s=$(docker inspect -f '{{.State.Health.Status}}' grownow)
             echo "saúde: $s"; [ "$s" = healthy ] && exit 0; sleep 3
           done
           exit 1
 
       - name: Logs (se algo falhar)
         if: failure()
-        run: docker logs zapflow || true
+        run: docker logs grownow || true
 
   node-antigo:
     runs-on: ubuntu-latest
@@ -67,7 +67,7 @@ jobs:
         run: |
           if npm ci > saida.txt 2>&1; then echo "deveria ter recusado"; cat saida.txt; exit 1; fi
           cat saida.txt
-          grep -q "antigo demais para o ZapFlow" saida.txt
+          grep -q "antigo demais para o Grownow" saida.txt
 
   instalador:
     runs-on: ubuntu-latest
@@ -76,7 +76,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
-      - name: instalar.sh atualiza o Node e instala o ZapFlow
+      - name: instalar.sh atualiza o Node e instala o Grownow
         run: |
           ./instalar.sh
           export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-      - name: instalar.ps1 instala o ZapFlow
+      - name: instalar.ps1 instala o Grownow
         shell: powershell
         run: |
           powershell -ExecutionPolicy Bypass -File instalar.ps1

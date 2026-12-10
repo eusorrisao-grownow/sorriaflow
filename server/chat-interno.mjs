@@ -1,5 +1,5 @@
 /**
- * Chat interno da rede: a equipe conversando dentro do ZapFlow, sem WhatsApp.
+ * Chat interno da rede: a equipe conversando dentro do Grownow, sem WhatsApp.
  *
  * Salas (o id diz quem participa, ninguém é cadastrado na mão):
  *   rede          Recados da rede: todo mundo lê, só o dono escreve.
@@ -18,7 +18,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BANCO_EM_MEMORIA, DB_PATH, uid } from './db.mjs';
-import { ehDono, redeDb, unidadeDaRequisicao, unidadesPermitidas } from './rede.mjs';
+import { ID_CONTA_PRINCIPAL, contaDoUsuario, ehDono, redeDb, unidadeDaRequisicao, unidadesPermitidas } from './rede.mjs';
 import { permissoesNaUnidade, temEspecial } from './permissoes.mjs';
 
 redeDb.exec(`
@@ -83,23 +83,34 @@ function decifrar(v) {
 }
 
 // ─── Quem é quem ─────────────────────────────────────────────────────────────
-function unidadesAtivas() {
+// Tudo do chat fica dentro da conta: empresas, unidades e pessoas de outra conta não existem aqui.
+function unidadesAtivas(contaId) {
   return redeDb
     .prepare(
       `SELECT u.id, u.nome, u.cidade, u.uf, u.empresa_id, e.nome empresa, e.cor
        FROM rede_unidades u JOIN rede_empresas e ON e.id = u.empresa_id
-       WHERE u.status = 'ativa' AND e.status = 'ativa' ORDER BY e.nome, u.nome`
+       WHERE u.status = 'ativa' AND e.status = 'ativa' AND e.conta_id = ? ORDER BY e.nome, u.nome`
     )
-    .all();
+    .all(contaId || '-');
 }
-function empresasAtivas() {
-  return redeDb.prepare("SELECT id, nome, cor FROM rede_empresas WHERE status = 'ativa' ORDER BY nome").all();
+function empresasAtivas(contaId) {
+  return redeDb.prepare("SELECT id, nome, cor FROM rede_empresas WHERE status = 'ativa' AND conta_id = ? ORDER BY nome").all(contaId || '-');
+}
+
+/**
+ * Onde a sala mora no banco. Os "Recados da rede" são um por conta: a Principal
+ * continua em 'rede' (instalação própria não muda nada); as outras em 'rede@<conta>'.
+ * Esse formato não passa no lerSala, então ninguém pede a sala de outra conta pela URL.
+ */
+function chaveDaSala(a, id) {
+  return id === 'rede' && a.conta !== ID_CONTA_PRINCIPAL ? `rede@${a.conta}` : id;
 }
 
 /** O que a pessoa alcança: unidades e empresas. Calculado uma vez por requisição. */
 function alcance(user) {
   const unidades = new Set(unidadesPermitidas(user));
-  const todas = unidadesAtivas();
+  const conta = contaDoUsuario(user);
+  const todas = unidadesAtivas(conta);
   const empresas = new Set(todas.filter((u) => unidades.has(u.id)).map((u) => u.empresa_id));
   const dono = ehDono(user);
   // Falar com outra unidade ou empresa é permissão do cargo ("chat com outras unidades").
@@ -107,7 +118,7 @@ function alcance(user) {
   const falaPor = new Set(dono ? unidades : [...unidades].filter((id) => temEspecial(permissoesNaUnidade(user.id, id), 'chat_entre_unidades')));
   const empresasFala = new Set(todas.filter((u) => falaPor.has(u.id)).map((u) => u.empresa_id));
   const entreUnidades = falaPor.size > 0;
-  return { user, dono, entreUnidades, falaPor, empresasFala, unidades, empresas, todas, porId: new Map(todas.map((u) => [u.id, u])) };
+  return { user, conta, dono, entreUnidades, falaPor, empresasFala, unidades, empresas, todas, porId: new Map(todas.map((u) => [u.id, u])) };
 }
 
 function pessoaNaUnidade(userId, unidadeId) {
@@ -121,7 +132,7 @@ function pessoa(id) {
 
 /** Pessoas com quem dá para abrir conversa: quem divide alguma unidade com você, e o dono. */
 function pessoasAlcancaveis(a) {
-  const todas = redeDb.prepare('SELECT id, name, dono FROM auth_users ORDER BY name').all();
+  const todas = redeDb.prepare('SELECT id, name, dono FROM auth_users WHERE conta_id = ? ORDER BY name').all(a.conta || '-');
   const out = [];
   for (const p of todas) {
     if (p.id === a.user.id) continue;
@@ -194,7 +205,7 @@ function participa(a, s) {
     case 'uu':
       return a.porId.has(s.x) && a.porId.has(s.y) && (a.falaPor.has(s.x) || a.falaPor.has(s.y));
     case 'ee':
-      return (a.empresasFala.has(s.x) || a.empresasFala.has(s.y)) && empresasAtivas().some((e) => e.id === s.x) && empresasAtivas().some((e) => e.id === s.y);
+      return (a.empresasFala.has(s.x) || a.empresasFala.has(s.y)) && empresasAtivas(a.conta).some((e) => e.id === s.x) && empresasAtivas(a.conta).some((e) => e.id === s.y);
     case 'dm': {
       if (a.user.id !== s.x && a.user.id !== s.y) return false;
       const outro = s.x === a.user.id ? s.y : s.x;
@@ -208,7 +219,7 @@ const podeEscrever = (a, s) => participa(a, s) && (s.tipo !== 'rede' || a.dono);
 
 /** Nome, linha de baixo e cor de uma sala, do ponto de vista de quem pergunta. */
 function descrever(a, s, id) {
-  const emp = (eid) => empresasAtivas().find((e) => e.id === eid);
+  const emp = (eid) => empresasAtivas(a.conta).find((e) => e.id === eid);
   const uni = (uidd) => a.porId.get(uidd);
   const onde = (u) => (u ? [u.cidade, u.uf].filter(Boolean).join('/') : '');
   switch (s.tipo) {
@@ -248,7 +259,7 @@ function localDoAutor(a, s) {
   }
   if (s.tipo === 'ee') {
     const minha = a.empresasFala.has(s.x) ? s.x : s.y;
-    return empresasAtivas().find((e) => e.id === minha)?.nome || '';
+    return empresasAtivas(a.conta).find((e) => e.id === minha)?.nome || '';
   }
   if (a.dono) return 'Dono';
   // Na sala da empresa, a unidade dela onde a pessoa está (a aberta agora, se for dessa empresa).
@@ -285,11 +296,11 @@ function salasDaPessoa(a, escopo = null) {
   for (const id of ids) {
     const s = lerSala(id);
     if (!s || !participa(a, s) || !noEscopo(escopo, s)) continue;
-    const u = ultima.get(id);
+    const u = ultima.get(chaveDaSala(a, id));
     out.push({
       ...descrever(a, s, id),
       podeEscrever: podeEscrever(a, s),
-      naoLidas: naoLidas.get(id) || 0,
+      naoLidas: naoLidas.get(chaveDaSala(a, id)) || 0,
       ultima: u ? { autor: u.autor_id === a.user.id ? 'Você' : u.autor_nome.split(' ')[0], texto: u.apagada_em ? 'mensagem apagada' : decifrar(u.texto).slice(0, 120), em: u.criado_em } : null,
     });
   }
@@ -336,8 +347,8 @@ export function registerChatInternoRoutes(app) {
       ok: true,
       minhasUnidades: minhas.map((u) => ({ id: u.id, nome: u.nome, empresa: u.empresa })),
       unidades: a.todas.map((u) => ({ id: u.id, nome: u.nome, empresa: u.empresa, cor: u.cor, cidade: u.cidade, uf: u.uf })),
-      minhasEmpresas: empresasAtivas().filter((x) => a.empresasFala.has(x.id) && (!e || x.id === e.empresa)),
-      empresas: empresasAtivas(),
+      minhasEmpresas: empresasAtivas(a.conta).filter((x) => a.empresasFala.has(x.id) && (!e || x.id === e.empresa)),
+      empresas: empresasAtivas(a.conta),
       pessoas,
     });
   });
@@ -367,14 +378,15 @@ export function registerChatInternoRoutes(app) {
       return res.status(403).json({ error: 'Conversa direta é particular: nem no "ver como" dá para abrir.', code: 'VER_COMO_PRIVADO' });
     }
     const depois = typeof req.query.depois === 'string' ? req.query.depois : '';
+    const chave = chaveDaSala(a, id);
     const msgs = depois
-      ? redeDb.prepare('SELECT * FROM chat_mensagens WHERE sala = ? AND criado_em > ? ORDER BY criado_em LIMIT 500').all(id, depois)
-      : redeDb.prepare('SELECT * FROM (SELECT * FROM chat_mensagens WHERE sala = ? ORDER BY criado_em DESC LIMIT 300) ORDER BY criado_em').all(id);
+      ? redeDb.prepare('SELECT * FROM chat_mensagens WHERE sala = ? AND criado_em > ? ORDER BY criado_em LIMIT 500').all(chave, depois)
+      : redeDb.prepare('SELECT * FROM (SELECT * FROM chat_mensagens WHERE sala = ? ORDER BY criado_em DESC LIMIT 300) ORDER BY criado_em').all(chave);
     // Quem olha no "ver como" não marca como lida a mensagem da pessoa vista.
     if ((msgs.length || !depois) && !req.verComoPor) {
       redeDb
         .prepare('INSERT INTO chat_lidos (sala, user_id, lido_em) VALUES (?, ?, ?) ON CONFLICT(sala, user_id) DO UPDATE SET lido_em = excluded.lido_em')
-        .run(id, a.user.id, new Date().toISOString());
+        .run(chave, a.user.id, new Date().toISOString());
     }
     res.json({ ok: true, sala: { ...descrever(a, s, id), podeEscrever: podeEscrever(a, s) }, mensagens: msgs.map((m) => formatar(m, a.user.id)) });
   });
@@ -394,16 +406,17 @@ export function registerChatInternoRoutes(app) {
     janela.push(Date.now());
     envios.set(a.user.id, janela);
     // Hora sempre crescente na sala, para o "depois=" nunca pular mensagem.
-    const ult = redeDb.prepare('SELECT MAX(criado_em) t FROM chat_mensagens WHERE sala = ?').get(id).t;
+    const chave = chaveDaSala(a, id);
+    const ult = redeDb.prepare('SELECT MAX(criado_em) t FROM chat_mensagens WHERE sala = ?').get(chave).t;
     let em = new Date().toISOString();
     if (ult && em <= ult) em = new Date(Date.parse(ult) + 1).toISOString();
-    const m = { id: uid('msg'), sala: id, autor_id: a.user.id, autor_nome: a.user.name || 'Alguém', autor_local: localDoAutor(a, s), texto: cifrar(texto), criado_em: em };
+    const m = { id: uid('msg'), sala: chave, autor_id: a.user.id, autor_nome: a.user.name || 'Alguém', autor_local: localDoAutor(a, s), texto: cifrar(texto), criado_em: em };
     redeDb
       .prepare('INSERT INTO chat_mensagens (id, sala, autor_id, autor_nome, autor_local, texto, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(m.id, m.sala, m.autor_id, m.autor_nome, m.autor_local, m.texto, m.criado_em);
     redeDb
       .prepare('INSERT INTO chat_lidos (sala, user_id, lido_em) VALUES (?, ?, ?) ON CONFLICT(sala, user_id) DO UPDATE SET lido_em = excluded.lido_em')
-      .run(id, a.user.id, em);
+      .run(chave, a.user.id, em);
     res.json({ ok: true, mensagem: formatar(m, a.user.id) });
   });
 
@@ -413,7 +426,7 @@ export function registerChatInternoRoutes(app) {
     const a = alcance(req.authUser);
     const s = lerSala(String(req.params.sala));
     if (!s || !participa(a, s)) return res.status(403).json({ error: 'Você não participa desta conversa.' });
-    const m = redeDb.prepare('SELECT * FROM chat_mensagens WHERE id = ? AND sala = ?').get(String(req.params.id), String(req.params.sala));
+    const m = redeDb.prepare('SELECT * FROM chat_mensagens WHERE id = ? AND sala = ?').get(String(req.params.id), chaveDaSala(a, String(req.params.sala)));
     if (!m || m.apagada_em) return res.status(404).json({ error: 'Mensagem não encontrada.' });
     if (m.autor_id !== a.user.id) return res.status(403).json({ error: 'Só quem enviou apaga.' });
     if (Date.now() - Date.parse(m.criado_em) > APAGAR_ATE_MS) return res.status(409).json({ error: 'Só dá para apagar nos primeiros 15 minutos.' });

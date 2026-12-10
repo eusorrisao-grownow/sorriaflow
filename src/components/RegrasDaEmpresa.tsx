@@ -154,7 +154,7 @@ export function RegrasDaEmpresa({ onToast }: { onToast?: (m: string) => void }) 
                     <div className="rge-texto">
                       <strong>{a.nome}</strong>
                       <small>
-                        ZapFlow: {mostra(a, a.padrao)}
+                        Grownow: {mostra(a, a.padrao)}
                         {a.empresa !== null && <> · empresa: <b>{mostra(a, a.empresa)}</b></>}
                       </small>
                       {a.unidades.length > 0 && (
@@ -195,7 +195,7 @@ export function RegrasDaEmpresa({ onToast }: { onToast?: (m: string) => void }) 
                         {a.travado ? <><Lock size={13} /> Travada</> : <><LockOpen size={13} /> Travar</>}
                       </button>
                       {a.empresa !== null && !a.travado && (
-                        <button type="button" className="btn btn-quieto rdt-mini" onClick={() => salvar(a, null, false, 'Voltou ao padrão do ZapFlow.')} title="Tirar o padrão da empresa"><RotateCcw size={13} /></button>
+                        <button type="button" className="btn btn-quieto rdt-mini" onClick={() => salvar(a, null, false, 'Voltou ao padrão do Grownow.')} title="Tirar o padrão da empresa"><RotateCcw size={13} /></button>
                       )}
                     </div>
                   </li>
