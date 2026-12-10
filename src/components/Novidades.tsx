@@ -274,7 +274,7 @@ function Janela({ n, i }: { n: Novidade; i: number }) {
         <i />
         <i />
         <i />
-        <span>zapflow</span>
+        <span>grownow</span>
       </div>
       <div className="nv-tela" ref={caixa}>
         <div className="nv-foto" style={{ transform: `translateY(${-desce}px)` }}>

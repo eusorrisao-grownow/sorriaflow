@@ -24089,18 +24089,20 @@ html[data-theme='dark'] .pp-selo.is-erro { color: #fca5a5; }
 .auth-brand .gn-marca {
   margin-bottom: 4px;
 }
-.gn-logo-estrela {
-  transform-origin: 24px 24px;
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+.gn-logo-antena {
+  transform-origin: 24px 8px;
 }
-.gn-logo-hero:hover .gn-logo-estrela,
-.gn-logo[role='button']:hover .gn-logo-estrela {
-  transform: rotate(36deg);
+.gn-logo-hero:hover .gn-logo-antena,
+.gn-logo[role='button']:hover .gn-logo-antena {
+  animation: gn-antena 0.9s ease-in-out;
+}
+@keyframes gn-antena {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-14deg); }
+  70% { transform: rotate(12deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gn-logo-estrela {
-    transition: none;
-  }
+  .gn-logo-antena { animation: none !important; }
 }
 
 /* Painel da plataforma: linha do e-mail na saúde */
